@@ -89,7 +89,9 @@
       "语法 practice 的空白位置按 OCR 可见空格插 ____，个别题原句本身不完整，需人工核对",
       "课文 4 为叙述/信息/日记体（无说话人）；判断正误题用 choice + 对/错 两选项表达",
       "audio 按 hsk3 同一 CDN 规则拼：new-hsk-books-audios/hsk-2-textbook/lesson-NN/{N-1..N-8}.mp3（未逐条试听）",
-      "描述图片题（describePictures）与学习小结未录入（SVG/图片内容 OCR 不可读）"
-    ]
+      "描述图片题（describePictures）与学习小结未录入（SVG/图片内容 OCR 不可读）",
+      "audio-segments-new.js 是自动切分初稿：音频若念了说话人姓名、或句内停顿较长，切点会偏，需人工校对"
+    ],
+    "audioSegments": "hsk2/audio-segments-new.js（window.TEXT_AUDIO_SEGMENTS_NEW，60 篇 / 332 句）——静音检测 + 字数比例生成的初稿；用 python3 tools/gen-audio-segments.py hsk2 --set new 重跑。切点不准时用播放器「✂ A/B」+「⇩ 导出时间点」覆盖"
   }
 }

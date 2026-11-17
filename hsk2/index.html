@@ -241,6 +241,7 @@ if (location.protocol !== 'file:') {
      Loaded after the legacy data so the stored preference can swap globals before app.js. -->
 <script src="js/data-new.js"></script>
 <script src="data/sentences/grammar-sentences-new.js"></script>
+<script src="audio-segments-new.js"></script>
 <script>
 (function () {
   var pick = 'legacy';
@@ -251,7 +252,7 @@ if (location.protocol !== 'file:') {
     window.GRAMMAR_SENTENCES = window.SENTENCE_CORPUS_NEW;
     // Legacy overlays are keyed by the old book's text ids — never reuse them.
     window.TEXT_GRAMMAR_HITS = {};
-    window.TEXT_AUDIO_SEGMENTS = {};
+    window.TEXT_AUDIO_SEGMENTS = window.TEXT_AUDIO_SEGMENTS_NEW || {};
   }
   window.TEXTBOOK_CHOICE = pick;
   window.TEXTBOOK_STORAGE_KEY = 'hsk2.textbook';

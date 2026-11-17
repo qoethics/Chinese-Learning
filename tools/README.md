@@ -33,6 +33,15 @@
    python3 tools/gen-lesson-js.py hsk3          # 生成
    python3 tools/gen-lesson-js.py hsk3 --check  # 生成物是否最新（CI 式校验）
    ```
+5. **每句音频时间点**（可选，Texts 播放器「按句播放」用）：
+   ```bash
+   python3 tools/gen-audio-segments.py hsk2 --set new          # 生成
+   python3 tools/gen-audio-segments.py hsk2 --set new --check  # 校验
+   ```
+   `tools/gen-audio-segments.py` 先下载 mp3，再用静音检测 + 每句字数比例切点，
+   输出 `<level>/audio-segments[-set].js`（`window.TEXT_AUDIO_SEGMENTS[_SET]`）。
+   这是**初稿**：音频若念了说话人姓名或句内停顿长，切点会偏；用播放器
+   「✂ A/B」+「⇩ 导出时间点」校对后覆盖同名文件。
 
 ## 同一级别的第二套教材（`--set`）
 
