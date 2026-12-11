@@ -2658,6 +2658,7 @@
   .app-layout { display: block; }
   .studio-panel { display: none; }
   .studio-open-btn { display: none; }
+  .studio-resizer { display: none; }
 
   .studio-head {
     display: flex;
@@ -2691,6 +2692,7 @@
     cursor: pointer;
   }
   .studio-icon-btn:hover { background: var(--theme-light); color: var(--theme-accent); }
+  .studio-icon-btn[aria-pressed="true"] { background: var(--theme-light); color: var(--theme-accent); }
 
   .studio-toolbar {
     display: flex;
@@ -2721,67 +2723,66 @@
   }
   .studio-sep { width: 1px; height: 15px; margin: 0 4px; background: var(--theme-mid); }
 
-  /* Two stacked layers: the textarea (visible text, native caret/IME) sits on
-     top of a read-only ruby layer that only paints pinyin above each hanzi. */
+  /* Contenteditable editor; pinyin is painted by a ::before on per-hanzi
+     spans, so it never enters the text/caret and Latin words keep their own
+     spacing while hanzi cells widen to make room for the pinyin. */
   .studio-editor {
     position: relative;
     flex: 1 1 auto;
     min-height: 260px;
     margin-top: 8px;
-    overflow: hidden;
+    /* Padding grows with the pinyin: vertical so the first line's annotation
+       isn't clipped, horizontal so a wide syllable at the start/end of a line
+       doesn't overflow the editor edge. */
+    --studio-pad-x: calc(0.4rem + 1.7 * 1.05rem * var(--studio-py-ratio, 0.46));
+    padding: calc(0.5rem + 1.05rem * var(--studio-py-ratio, 0.46)) var(--studio-pad-x) 10px;
+    overflow-y: auto;
+    overflow-x: hidden;
     border: 1px solid var(--theme-mid);
     border-radius: 14px;
     background: #fff;
-    /* A pinyin annotation is wider than one hanzi cell, so the cell has to grow
-       with the pinyin size or neighbours collide. Applied to BOTH layers to keep
-       their line wrapping identical. */
-    --studio-ls: max(0em, calc(var(--studio-py-size, 0.46em) * 2.7 - 1em));
+    /* Extra space per hanzi so its pinyin clears the neighbours. The pinyin is
+       fixed-size (拼±), so the gap only grows when the pinyin is wider than the
+       hanzi cell; enlarging the characters (字±) narrows it. */
+    --studio-ls: max(0px, calc(1.05rem * (var(--studio-py-ratio, 0.46) * 2.2 - var(--studio-font-scale, 1))));
   }
   .studio-editor:focus-within { border-color: var(--theme-accent); }
-  .studio-pinyin-layer,
+
   .studio-input {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    padding: 15px 12px 10px;
-    border: 0;
-    font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
-    font-size: 1.05rem;
-    line-height: 2.2;         /* leading holds the pinyin above each hanzi */
+    min-height: 100%;
+    /* Follow the page font system: body.kaiti swaps in KaiChinese for hanzi and
+       body.latin-serif swaps the Latin face, exactly like the rest of the page. */
+    font-family: inherit;
+    /* Character size is set independently by the 字± buttons. */
+    font-size: calc(1.05rem * var(--studio-font-scale, 1));
+    /* Leading must hold the pinyin above each hanzi; big pinyin needs more. */
+    line-height: max(2.2, calc(1.15 + var(--studio-py-ratio, 0.46)));
     white-space: pre-wrap;
     overflow-wrap: break-word;
     word-break: break-word;
-    letter-spacing: var(--studio-ls);
-  }
-  .studio-input {
-    z-index: 2;
-    background: transparent;
     color: var(--theme-text);
     caret-color: var(--theme-text);
     outline: none;
-    resize: none;
-    overflow-y: auto;
   }
-  .studio-input::placeholder { color: #9aa0a6; font-size: 0.9rem; }
-  .studio-pinyin-layer {
-    z-index: 1;
-    overflow: hidden;
-    color: transparent;      /* hanzi are drawn by the textarea on top */
-    pointer-events: none;
-    user-select: none;
-    -webkit-user-select: none;
+  .studio-line { min-height: 1em; }
+
+  /* Extra letter-spacing on hanzi only: Latin words keep natural spacing. */
+  .studio-input .py-ch {
+    position: relative;
+    letter-spacing: var(--studio-ls);
   }
-  /* Pinyin is painted by an absolutely-placed span so it never widens the
-     character cell: both layers must wrap identically. */
-  .studio-pinyin-layer .py-ch { position: relative; }
-  .studio-pinyin-layer .py-t {
+  .studio-input .py-ch::before {
+    content: attr(data-py);
     position: absolute;
     bottom: 100%;
-    left: 50%;
-    /* Half the letter-spacing sits after the character, so centre on the
-       glyph instead of the letter-spaced box. */
-    transform: translateX(calc(-50% - var(--studio-ls) / 2));
-    font-size: var(--studio-py-size, 0.46em);
+    /* Anchor on the hanzi glyph centre (half a ~1em cell, in rem so it does not
+       resolve against this element's own pinyin font-size), not the span
+       centre: while the IME is composing the span grows rightwards and a centre
+       anchor would drag the pinyin sideways. */
+    left: calc(0.525rem * var(--studio-font-scale, 1));
+    transform: translateX(-50%);
+    /* Pinyin size follows only the 拼± buttons, not the character size. */
+    font-size: calc(1.05rem * var(--studio-py-ratio, 0.46));
     font-weight: 700;
     line-height: 1;
     letter-spacing: -0.01em;
@@ -2790,6 +2791,17 @@
     user-select: none;
     -webkit-user-select: none;
   }
+  .studio-input .py-tone-1::before { color: #E53935; }
+  .studio-input .py-tone-2::before { color: #EF6C00; }
+  .studio-input .py-tone-3::before { color: #2E7D32; }
+  .studio-input .py-tone-4::before { color: #1565C0; }
+  .studio-input .py-tone-5::before { color: #9E9E9E; }
+  .studio-input.no-pinyin .py-ch { letter-spacing: 0; }
+  .studio-input.no-pinyin .py-ch::before { display: none; }
+  /* While the IME is composing, release the letter-spacing on just the hanzi
+     span being written into (its pending Latin letters stay tight). Every other
+     span keeps its spacing, so their pinyin never crowd together. */
+  .studio-input .py-ch.composing { letter-spacing: 0; }
 
   .studio-head-actions { display: flex; align-items: center; gap: 6px; }
   .studio-pinyin-btn {
@@ -2833,26 +2845,40 @@
   .studio-download:hover { filter: brightness(1.08); }
 
   @media (min-width: 1000px) {
+    /* Width of the writing studio; the divider writes this value. */
+    body { --studio-w: clamp(360px, 46vw, 820px); }
+
     .app-layout {
       display: flex;
       align-items: flex-start;
       justify-content: center;
-      gap: 20px;
-      max-width: 1440px;
+      gap: 24px;
+      max-width: none;
       margin: 0 auto;
       padding: 20px;
     }
-    .app-layout > .card { flex: 1 1 auto; min-width: 0; margin: 0; }
+    /* Closed: the card keeps its natural 920px cap and stays centred. */
+    .app-layout > .card { flex: 0 1 auto; min-width: 0; margin: 0; }
+
+    /* Open: main content and studio sit side by side; the divider adjusts
+       both columns. The card takes the remaining space. */
+    body.studio-open .app-layout > .card {
+      flex: 1 1 0;
+      min-width: 280px;
+      max-width: 1200px;
+    }
 
     .studio-panel {
       display: none;
       flex-direction: column;
       position: sticky;
       top: 20px;
-      flex: 0 0 360px;
-      width: 360px;
+      flex: 0 0 auto;
+      width: min(var(--studio-w), calc(100vw - 320px));
+      max-width: none;
+      height: calc(100vh - 40px);
       max-height: calc(100vh - 40px);
-      overflow: hidden;
+      overflow: visible;
       padding: 14px 16px;
       border: 1px solid var(--theme-light);
       border-radius: 28px;
@@ -2860,6 +2886,76 @@
       box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.18);
     }
     body.studio-open .studio-panel { display: flex; }
+
+    /* Floating mode: the studio overlays the page and leaves the card in place. */
+    body.studio-float .app-layout > .card { flex: 0 1 auto; max-width: 920px; }
+    body.studio-float .studio-panel {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      bottom: 20px;
+      left: auto;
+      width: min(var(--studio-w), calc(100vw - 40px));
+      height: auto;
+      max-height: none;
+      z-index: 2000;
+      flex: none;
+    }
+    body.studio-float .studio-resizer { left: -9px; }
+    body.studio-float #studioMaxBtn { display: none; }
+
+    /* Maximised: the main content panel is collapsed entirely and the studio
+       fills the page (full screen, keeping the 20px page margin). */
+    body.studio-max .app-layout { gap: 0; }
+    body.studio-max .app-layout > .card {
+      flex: 0 0 0;
+      width: 0;
+      min-width: 0;
+      max-width: 0;
+      margin: 0;
+      padding-left: 0;
+      padding-right: 0;
+      border-width: 0;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+    }
+    body.studio-max .studio-panel {
+      width: calc(100vw - 40px);
+      max-width: none;
+    }
+    body.studio-max .studio-resizer { display: none; }
+
+    /* Drag handle between the two columns: resize the studio by hand. */
+    .studio-resizer {
+      display: block;
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: -21px;
+      width: 18px;
+      cursor: col-resize;
+      touch-action: none;
+      z-index: 5;
+    }
+    .studio-resizer::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 3px;
+      height: 64px;
+      transform: translate(-50%, -50%);
+      border-radius: 3px;
+      background: var(--theme-mid);
+      transition: background 0.15s, height 0.15s;
+    }
+    .studio-resizer:hover::after,
+    body.studio-resizing .studio-resizer::after {
+      background: var(--theme-accent);
+      height: 96px;
+    }
+    body.studio-resizing { cursor: col-resize; user-select: none; }
 
     /* Mirror of the top-left lessons (hamburger) button: visible only while the
        studio is closed, so it is a deliberate open/close panel. */

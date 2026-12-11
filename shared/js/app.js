@@ -5245,91 +5245,312 @@
   $('nextBtn').addEventListener('click', nextQuestion);
 
   // =====================================================================
-  // Writing studio — desktop right-hand panel (Chinese input + pinyin layer)
+  // Writing studio — desktop right-hand panel (Chinese input + pinyin)
   // =====================================================================
-  // The editor is a plain <textarea> (native caret, selection and IME) with a
-  // read-only ruby layer stacked behind it. Pinyin never lives in the editable
-  // text, so deleting / undoing can never push the caret into the pinyin row.
+  // The editor is a contenteditable block: pinyin is painted by CSS ::before on
+  // per-hanzi spans (never a DOM text node), so the caret stays in plain text
+  // and hanzi can be spaced for pinyin without stretching Latin words.
   (function initStudio(){
     const panel = $('studioPanel');
     const input = $('studioEditor');
-    const layer = $('studioPinyinLayer');
+    const editor = input;
+    const wrap = $('studioEditorWrap');
     const countEl = $('studioCount');
-    if (!panel || !input || !layer || !countEl) return;
+    if (!panel || !input || !countEl) return;
 
     const DRAFT_KEY = 'hsk.studio.draft.v1';
     const OPEN_KEY = 'hsk.studio.open.v1';
     const PY_SIZE_KEY = 'hsk.studio.pysize.v1';
+    const MAX_KEY = 'hsk.studio.max.v1';
+    const W_KEY = 'hsk.studio.width.v1';
+    const FLOAT_KEY = 'hsk.studio.float.v1';
+    const HAN_KEY = 'hsk.studio.hansize.v1';
     let showPinyin = true;
     let pySize = parseFloat(readStore(PY_SIZE_KEY)) || 0.46;
+    let hanScale = parseFloat(readStore(HAN_KEY)) || 1;
     let saveTimer = null;
 
     function readStore(key){ try { return localStorage.getItem(key); } catch (e){ return null; } }
     function writeStore(key, val){ try { localStorage.setItem(key, val); } catch (e){ /* private mode */ } }
 
-    function textOf(){ return input.value || ''; }
-
-    // Pinyin is painted by absolutely-positioned spans (never <ruby>): ruby
-    // makes the browser expand the character cell, which would desync this
-    // layer from the textarea's line wrapping.
     const HAN = /[\u3400-\u9fff\uf900-\ufaff]/;
+    let lastText = '';
+
+    // The editor is a contenteditable block. Each hanzi is wrapped in a span
+    // whose pinyin is painted by a ::before pseudo-element: pinyin is therefore
+    // not a DOM text node, so caret/selection maths stay plain text, and hanzi
+    // can get extra letter-spacing while Latin runs keep normal spacing.
     function annotateLine(line){
-      const pys = perCharPinyin(line);
+      // Split by code point so an emoji (a surrogate pair in UTF-16) counts as
+      // one cell; pinyin-pro also returns one item per code point.
+      const chars = Array.from(line);
+      let pys = null;
+      try {
+        const arr = PINYIN_PRO ? PINYIN_PRO.pinyin(line, { type: 'array' }) : null;
+        if (Array.isArray(arr) && arr.length === chars.length) pys = arr;
+      } catch (e){ /* fall through to per-char */ }
+      if (!pys) pys = chars.map(ch => (perCharPinyin(ch) || [''])[0] || '');
       let out = '';
-      for (let k = 0; k < line.length; k++){
-        const ch = line[k];
+      for (let k = 0; k < chars.length; k++){
+        const ch = chars[k];
         if (!HAN.test(ch)){ out += escapeHtml(ch); continue; }
-        const py = pys ? (pys[k] || '') : '';
-        out += '<span class="py-ch">'
-          + (py ? `<span class="py-t tone-${toneOf(py)}">${escapeHtml(py)}</span>` : '')
-          + escapeHtml(ch)
-          + '</span>';
+        const py = pys[k] || '';
+        out += py
+          ? `<span class="py-ch py-tone-${toneOf(py)}" data-py="${escapeHtml(py)}">${escapeHtml(ch)}</span>`
+          : escapeHtml(ch);
       }
       return out;
     }
-
-    function syncScroll(){
-      layer.scrollTop = input.scrollTop;
-      layer.scrollLeft = input.scrollLeft;
+    function htmlOf(text){
+      if (!text) return '';
+      return text.split('\n')
+        .map(line => `<div class="studio-line">${line ? annotateLine(line) : '<br>'}</div>`)
+        .join('');
     }
-    function renderLayer(){
-      const text = showPinyin ? textOf() : '';
-      if (!text){ layer.innerHTML = ''; return; }
-      layer.innerHTML = text.split('\n')
-        .map(line => line ? annotateLine(line) : '')
-        .join('\n');
-      syncScroll();
+    function readText(){
+      // One top-level block per line (the browser splits/merges these itself
+      // when Enter/Backspace is used). Avoid whole-editor innerText, whose
+      // block-boundary newlines are easy to double-count. Strip the zero-width
+      // sentinel used to keep the IME's pending letters out of a hanzi span.
+      const clean = s => (s || '').replace(/\u00a0/g, ' ').replace(/[\u200b\ufeff]/g, '');
+      const lines = [];
+      for (const node of editor.childNodes){
+        if (node.nodeType === 3){ lines.push(clean(node.nodeValue)); continue; }
+        if (node.nodeName === 'BR'){ lines.push(''); continue; }
+        const empty = !node.textContent;
+        lines.push(empty ? '' : clean(node.innerText));
+      }
+      return lines.join('\n').replace(/\r/g, '').replace(/\n+$/, '');
     }
-    function syncState(){
-      const text = textOf();
+    function textOf(){ return lastText; }
+    function syncState(text){
       countEl.textContent = text.replace(/\s/g, '').length + ' 字';
     }
     function scheduleSave(){
       clearTimeout(saveTimer);
-      saveTimer = setTimeout(() => writeStore(DRAFT_KEY, textOf()), 400);
+      saveTimer = setTimeout(() => writeStore(DRAFT_KEY, lastText), 400);
     }
-    function refresh(){
-      syncState();
-      renderLayer();
+    function applyPinyin(){
+      input.classList.toggle('no-pinyin', !showPinyin);
     }
 
-    // ---- restore draft / open state / pinyin size ----
+    // ---- caret / selection preserved across re-renders ----
+    function blockOf(node){
+      let n = node;
+      while (n && n !== editor && n.parentNode !== editor) n = n.parentNode;
+      return (n && n !== editor) ? n : null;
+    }
+    function posOf(node, offset){
+      const block = blockOf(node);
+      if (!block){
+        if (node === editor){
+          const count = editor.childNodes.length;
+          return { line: Math.min(offset, count), col: 0 };
+        }
+        return { line: 0, col: 0 };
+      }
+      const line = Array.prototype.indexOf.call(editor.childNodes, block);
+      const r = document.createRange();
+      r.selectNodeContents(block);
+      try { r.setEnd(node, offset); } catch (e){ /* keep block start */ }
+      return { line: Math.max(line, 0), col: r.toString().length };
+    }
+    function captureSel(){
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount) return null;
+      const r = sel.getRangeAt(0);
+      if (!editor.contains(r.startContainer) || !editor.contains(r.endContainer)) return null;
+      return { start: posOf(r.startContainer, r.startOffset), end: posOf(r.endContainer, r.endOffset) };
+    }
+    function locate(pos){
+      const nodes = editor.childNodes;
+      if (!nodes.length) return [editor, 0];
+      if (pos.line >= nodes.length) return [editor, nodes.length];
+      const block = nodes[Math.max(pos.line, 0)];
+      if (block.nodeType === 3) return [block, Math.min(pos.col, block.nodeValue.length)];
+      let remain = pos.col;
+      const tw = document.createTreeWalker(block, NodeFilter.SHOW_TEXT, null);
+      let n;
+      while ((n = tw.nextNode())){
+        if (remain <= n.nodeValue.length) return [n, remain];
+        remain -= n.nodeValue.length;
+      }
+      return [block, block.childNodes.length];
+    }
+    function restoreSel(sel){
+      if (!sel) return;
+      try {
+        const a = locate(sel.start), b = locate(sel.end);
+        const range = document.createRange();
+        range.setStart(a[0], a[1]);
+        range.setEnd(b[0], b[1]);
+        const s = window.getSelection();
+        s.removeAllRanges();
+        s.addRange(range);
+      } catch (e){ /* ignore invalid ranges */ }
+    }
+    function render(text, sel){
+      editor.innerHTML = htmlOf(text);
+      lastText = text;
+      restoreSel(sel);
+      syncState(text);
+    }
+    const END_POS = { line: 1e9, col: 0 };
+    function setText(text, atEnd){
+      render(text, atEnd ? { start: END_POS, end: END_POS } : null);
+    }
+
+    // ---- undo / redo (re-rendering drops the native undo stack) ----
+    const undoStack = [];
+    const redoStack = [];
+    function doUndo(){
+      if (!undoStack.length) return;
+      redoStack.push(lastText);
+      setText(undoStack.pop(), true);
+      scheduleSave();
+    }
+    function doRedo(){
+      if (!redoStack.length) return;
+      undoStack.push(lastText);
+      setText(redoStack.pop(), true);
+      scheduleSave();
+    }
+    function onEdit(){
+      const sel = captureSel();
+      const next = readText();
+      if (next === lastText){
+        restoreSel(sel);
+        return;
+      }
+      undoStack.push(lastText);
+      if (undoStack.length > 100) undoStack.shift();
+      redoStack.length = 0;
+      render(next, sel);
+      scheduleSave();
+    }
+
+    // ---- maximise: widen the studio and squeeze the card to its left ----
+    const maxBtn = $('studioMaxBtn');
+    let restoreWidth = null;
+    function setMax(on){
+      const willMax = !!on;
+      const isMax = document.body.classList.contains('studio-max');
+      if (willMax && !isMax){
+        restoreWidth = panel.getBoundingClientRect().width || null;
+        document.body.style.setProperty('--studio-w', Math.max(320, window.innerWidth - 320) + 'px');
+      } else if (!willMax && isMax && restoreWidth){
+        document.body.style.setProperty('--studio-w', restoreWidth + 'px');
+        restoreWidth = null;
+      }
+      document.body.classList.toggle('studio-max', willMax);
+      if (maxBtn){
+        maxBtn.setAttribute('aria-pressed', willMax ? 'true' : 'false');
+        maxBtn.title = willMax ? 'Restore writing studio' : 'Maximize writing studio';
+        maxBtn.textContent = willMax ? '⤡' : '⛶';
+      }
+      writeStore(MAX_KEY, willMax ? '1' : '0');
+    }
+
+    // ---- float mode: studio floats above the page; card keeps its place ----
+    const floatBtn = $('studioFloatBtn');
+    function setFloat(on){
+      const willFloat = !!on;
+      document.body.classList.toggle('studio-float', willFloat);
+      if (floatBtn){
+        floatBtn.setAttribute('aria-pressed', willFloat ? 'true' : 'false');
+        floatBtn.title = willFloat ? 'Dock beside content' : 'Float writing studio';
+        floatBtn.textContent = willFloat ? '▥' : '⧉';
+      }
+      writeStore(FLOAT_KEY, willFloat ? '1' : '0');
+    }
+
+    // ---- resizable studio width (drag the divider on its left edge) ----
+    const resizer = $('studioResizer');
+    if (resizer){
+      let drag = null;
+      const isMax = () => document.body.classList.contains('studio-max');
+      const varName = () => '--studio-w';
+      const keyOf = () => W_KEY;
+      resizer.addEventListener('pointerdown', e => {
+        if (isMax()) restoreWidth = null;
+        drag = { x: e.clientX, w: panel.getBoundingClientRect().width };
+        try { resizer.setPointerCapture(e.pointerId); } catch (err){ /* unsupported */ }
+        document.body.classList.add('studio-resizing');
+        e.preventDefault();
+      });
+      resizer.addEventListener('pointermove', e => {
+        if (!drag) return;
+        const minW = 320;
+        const maxW = Math.max(minW, window.innerWidth - (isMax() ? 320 : 60));
+        const w = Math.min(maxW, Math.max(minW, drag.w + (drag.x - e.clientX)));
+        document.body.style.setProperty(varName(), w + 'px');
+      });
+      const endDrag = () => {
+        if (!drag) return;
+        drag = null;
+        document.body.classList.remove('studio-resizing');
+        const val = document.body.style.getPropertyValue(varName());
+        if (val) writeStore(keyOf(), val);
+      };
+      resizer.addEventListener('pointerup', endDrag);
+      resizer.addEventListener('pointercancel', endDrag);
+    }
+
+    // ---- restore draft / open state / saved widths / pinyin size ----
+    const savedW = readStore(W_KEY);
+    if (savedW) document.body.style.setProperty('--studio-w', savedW);
     const savedDraft = readStore(DRAFT_KEY);
-    if (savedDraft) input.value = savedDraft;
-    if (readStore(OPEN_KEY) === '1') document.body.classList.add('studio-open');
+    setText(savedDraft || '');
+    applyPinyin();
+    if (readStore(OPEN_KEY) === '1'){
+      document.body.classList.add('studio-open');
+      const floatSaved = readStore(FLOAT_KEY) === '1';
+      setFloat(floatSaved);
+      setMax(!floatSaved && readStore(MAX_KEY) === '1');
+    } else {
+      setFloat(readStore(FLOAT_KEY) === '1');
+    }
     setPinyinSize(pySize);
+    setHanScale(hanScale);
 
     // ---- editing events ----
-    input.addEventListener('input', () => { refresh(); scheduleSave(); });
-    input.addEventListener('scroll', syncScroll);
-    // Clicking the padding/border of the box should still focus the textarea.
-    const wrap = $('studioEditorWrap');
+    let composing = false;
+    let composingSpan = null;
+    input.addEventListener('compositionstart', () => {
+      composing = true;
+      // Find the hanzi span the caret is writing into: only that span needs its
+      // letter-spacing released while the IME composes, so the pending letters
+      // stay tight without collapsing the rest of the line.
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount){
+        let el = sel.getRangeAt(0).startContainer;
+        if (el.nodeType === 3) el = el.parentNode;
+        while (el && el !== input && !(el.classList && el.classList.contains('py-ch'))) el = el.parentNode;
+        if (el && el.classList && el.classList.contains('py-ch')){
+          composingSpan = el;
+          el.classList.add('composing');
+        }
+      }
+    });
+    input.addEventListener('compositionend', () => {
+      composing = false;
+      if (composingSpan){ composingSpan.classList.remove('composing'); composingSpan = null; }
+      onEdit();
+    });
+    input.addEventListener('input', () => { if (!composing) onEdit(); });
+    input.addEventListener('keydown', e => {
+      if (!(e.metaKey || e.ctrlKey)) return;
+      const key = e.key.toLowerCase();
+      if (key === 'z'){ e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); }
+      else if (key === 'y'){ e.preventDefault(); doRedo(); }
+    });
+    // Clicking the padding/border of the box should still focus the editor.
     if (wrap) wrap.addEventListener('mousedown', e => { if (e.target !== input) input.focus(); });
 
     // ---- toolbar ----
     const toolbar = $('studioToolbar');
     if (toolbar){
-      // Keep the caret in the textarea when a button is pressed.
+      // Keep the caret in the editor when a button is pressed.
       toolbar.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
       toolbar.addEventListener('click', e => {
         const btn = e.target.closest('button[data-cmd], button[data-act]');
@@ -5338,15 +5559,21 @@
         const act = btn.dataset.act;
         if (act === 'py-up'){ setPinyinSize(pySize + 0.04); return; }
         if (act === 'py-down'){ setPinyinSize(pySize - 0.04); return; }
-        try { document.execCommand(btn.dataset.cmd, false, null); } catch (err){ /* unsupported */ }
-        refresh();
-        scheduleSave();
+        if (act === 'han-up'){ setHanScale(hanScale + 0.1); return; }
+        if (act === 'han-down'){ setHanScale(hanScale - 0.1); return; }
+        if (btn.dataset.cmd === 'undo') return doUndo();
+        if (btn.dataset.cmd === 'redo') return doRedo();
       });
     }
     function setPinyinSize(v){
-      pySize = Math.min(0.9, Math.max(0.28, Math.round(v * 100) / 100));
-      panel.style.setProperty('--studio-py-size', pySize + 'em');
+      pySize = Math.min(1.3, Math.max(0.28, Math.round(v * 100) / 100));
+      panel.style.setProperty('--studio-py-ratio', String(pySize));
       writeStore(PY_SIZE_KEY, String(pySize));
+    }
+    function setHanScale(v){
+      hanScale = Math.min(1.6, Math.max(0.8, Math.round(v * 100) / 100));
+      panel.style.setProperty('--studio-font-scale', String(hanScale));
+      writeStore(HAN_KEY, String(hanScale));
     }
 
     // ---- pinyin toggle ----
@@ -5354,7 +5581,7 @@
     if (pyBtn) pyBtn.addEventListener('click', () => {
       showPinyin = !showPinyin;
       pyBtn.setAttribute('aria-pressed', showPinyin ? 'true' : 'false');
-      renderLayer();
+      applyPinyin();
     });
 
     // ---- open / close ----
@@ -5362,12 +5589,22 @@
     const openBtn = $('studioOpenBtn');
     if (hideBtn) hideBtn.addEventListener('click', () => {
       document.body.classList.remove('studio-open');
+      setMax(false);
       writeStore(OPEN_KEY, '0');
     });
     if (openBtn) openBtn.addEventListener('click', () => {
       document.body.classList.add('studio-open');
+      setMax(false);
       writeStore(OPEN_KEY, '1');
-      renderLayer();
+      applyPinyin();
+    });
+    if (maxBtn) maxBtn.addEventListener('click', () => {
+      setMax(!document.body.classList.contains('studio-max'));
+    });
+    if (floatBtn) floatBtn.addEventListener('click', () => {
+      const next = !document.body.classList.contains('studio-float');
+      if (next) setMax(false);
+      setFloat(next);
     });
 
     // ---- export helpers ----
@@ -5517,7 +5754,7 @@
       }
     });
 
-    refresh();
+    applyPinyin();
   })();
 
   // =====================================================================

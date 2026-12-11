@@ -227,10 +227,13 @@ if (location.protocol !== 'file:') {
   </div>
 
   <aside class="studio-panel" id="studioPanel" aria-label="Writing studio">
+    <div class="studio-resizer" id="studioResizer" role="separator" aria-orientation="vertical" aria-label="Resize writing studio"></div>
     <div class="studio-head">
       <span class="studio-title">✍️ 写作台<small>Writing Studio</small></span>
       <div class="studio-head-actions">
         <button type="button" class="studio-pinyin-btn" id="studioPinyinBtn" aria-pressed="true" title="Toggle pinyin">🔠 拼音</button>
+        <button type="button" class="studio-icon-btn" id="studioMaxBtn" aria-pressed="false" title="Maximize writing studio" aria-label="Maximize writing studio">⛶</button>
+        <button type="button" class="studio-icon-btn" id="studioFloatBtn" aria-pressed="false" title="Float writing studio" aria-label="Float writing studio">⧉</button>
         <button type="button" class="studio-icon-btn" id="studioHideBtn" title="Close panel" aria-label="Close panel">✕</button>
       </div>
     </div>
@@ -240,10 +243,12 @@ if (location.protocol !== 'file:') {
       <span class="studio-sep"></span>
       <button type="button" data-act="py-down" title="Smaller pinyin">拼−</button>
       <button type="button" data-act="py-up" title="Larger pinyin">拼+</button>
+      <span class="studio-sep"></span>
+      <button type="button" data-act="han-down" title="Smaller characters">字−</button>
+      <button type="button" data-act="han-up" title="Larger characters">字+</button>
     </div>
     <div class="studio-editor" id="studioEditorWrap">
-      <div class="studio-pinyin-layer" id="studioPinyinLayer" aria-hidden="true"></div>
-      <textarea class="studio-input" id="studioEditor" placeholder="在这里输入中文，汉字上方自动显示拼音…" aria-label="Chinese writing area" spellcheck="false"></textarea>
+      <div class="studio-input" id="studioEditor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Chinese writing area" spellcheck="false"></div>
     </div>
     <div class="studio-foot">
       <span class="studio-count" id="studioCount">0 字</span>

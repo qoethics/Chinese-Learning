@@ -241,9 +241,10 @@
   // 本地用 file:// 打开时退回带 index.html 的相对路径，方便本地测试。
   var IS_FILE = location.protocol === 'file:';
   var ACCOUNTS = {
-    "jessica": IS_FILE ? "jessica/index.html" : "/Jessica",
-    "winston": IS_FILE ? "winston/index.html" : "/Winston",
-    "brad": IS_FILE ? "brad/index.html" : "/brad",
+    "jessica": IS_FILE ? "user/jessica/index.html" : "/jessica",
+    "winston": IS_FILE ? "user/winston/index.html" : "/winston",
+    "brad": IS_FILE ? "user/brad/index.html" : "/brad",
+    "rafael": IS_FILE ? "user/rafael/index.html" : "/rafael",
     "hsk1": IS_FILE ? "hsk1/index.html" : "/hsk1",
     "hsk2": IS_FILE ? "hsk2/index.html" : "/hsk2"
   };
