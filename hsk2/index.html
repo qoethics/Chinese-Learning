@@ -116,6 +116,7 @@ if (location.protocol !== 'file:') {
     <div class="settings-note" id="settingsNote"></div>
   </aside>
 
+  <div class="app-layout">
   <div class="card" id="app">
     <h1>
       <span>🎯 HSK 综合练习</span>
@@ -224,6 +225,40 @@ if (location.protocol !== 'file:') {
 
     <div class="copyright">© Min Ren 2026 · <a href="#" id="switchAccount" class="switch-account">Switch Account</a></div>
   </div>
+
+  <aside class="studio-panel" id="studioPanel" aria-label="Writing studio">
+    <div class="studio-head">
+      <span class="studio-title">✍️ 写作台<small>Writing Studio</small></span>
+      <div class="studio-head-actions">
+        <button type="button" class="studio-pinyin-btn" id="studioPinyinBtn" aria-pressed="true" title="Toggle pinyin">🔠 拼音</button>
+        <button type="button" class="studio-icon-btn" id="studioHideBtn" title="Close panel" aria-label="Close panel">✕</button>
+      </div>
+    </div>
+    <div class="studio-toolbar" id="studioToolbar">
+      <button type="button" data-cmd="undo" title="Undo">↶</button>
+      <button type="button" data-cmd="redo" title="Redo">↷</button>
+      <span class="studio-sep"></span>
+      <button type="button" data-act="py-down" title="Smaller pinyin">拼−</button>
+      <button type="button" data-act="py-up" title="Larger pinyin">拼+</button>
+    </div>
+    <div class="studio-editor" id="studioEditorWrap">
+      <div class="studio-pinyin-layer" id="studioPinyinLayer" aria-hidden="true"></div>
+      <textarea class="studio-input" id="studioEditor" placeholder="在这里输入中文，汉字上方自动显示拼音…" aria-label="Chinese writing area" spellcheck="false"></textarea>
+    </div>
+    <div class="studio-foot">
+      <span class="studio-count" id="studioCount">0 字</span>
+      <select class="studio-format" id="studioFormat" aria-label="Download format">
+        <option value="html">HTML · 带拼音</option>
+        <option value="txt">TXT · 纯文本</option>
+        <option value="md">Markdown</option>
+        <option value="zip">ZIP · 全部打包</option>
+      </select>
+      <button type="button" class="studio-download" id="studioDownloadBtn">⬇ 下载</button>
+    </div>
+  </aside>
+</div>
+
+<button type="button" class="studio-open-btn" id="studioOpenBtn" title="Open writing studio" aria-label="Open writing studio">✍️</button>
 
 <!-- External modules: sentences → data → app. Order matters. -->
 <script src="js/vendor/pinyin-pro.js"></script>

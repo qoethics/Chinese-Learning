@@ -1,3 +1,4 @@
+@charset "UTF-8";
   * { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
     --theme-bg: #FCE7F3;
@@ -2652,3 +2653,238 @@
     cursor: pointer;
   }
   .sound-check-run:hover { filter: brightness(1.08); }
+
+  /* ===== Writing studio — right-hand desktop panel (wide screens only) ===== */
+  .app-layout { display: block; }
+  .studio-panel { display: none; }
+  .studio-open-btn { display: none; }
+
+  .studio-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .studio-title {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--theme-accent);
+  }
+  .studio-title small {
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #6b6b7a;
+  }
+  .studio-icon-btn {
+    border: none;
+    background: transparent;
+    color: #6b6b7a;
+    font-size: 0.9rem;
+    line-height: 1;
+    padding: 5px 7px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .studio-icon-btn:hover { background: var(--theme-light); color: var(--theme-accent); }
+
+  .studio-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    margin-top: 8px;
+    padding: 3px;
+    border-radius: 12px;
+    background: var(--theme-light);
+  }
+  .studio-toolbar button {
+    min-width: 27px;
+    height: 25px;
+    padding: 0 5px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--theme-text);
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  .studio-toolbar button:hover { background: #fff; }
+  .studio-toolbar button.active {
+    background: #fff;
+    color: var(--theme-accent);
+    box-shadow: inset 0 0 0 1px var(--theme-mid);
+  }
+  .studio-sep { width: 1px; height: 15px; margin: 0 4px; background: var(--theme-mid); }
+
+  /* Two stacked layers: the textarea (visible text, native caret/IME) sits on
+     top of a read-only ruby layer that only paints pinyin above each hanzi. */
+  .studio-editor {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 260px;
+    margin-top: 8px;
+    overflow: hidden;
+    border: 1px solid var(--theme-mid);
+    border-radius: 14px;
+    background: #fff;
+    /* A pinyin annotation is wider than one hanzi cell, so the cell has to grow
+       with the pinyin size or neighbours collide. Applied to BOTH layers to keep
+       their line wrapping identical. */
+    --studio-ls: max(0em, calc(var(--studio-py-size, 0.46em) * 2.7 - 1em));
+  }
+  .studio-editor:focus-within { border-color: var(--theme-accent); }
+  .studio-pinyin-layer,
+  .studio-input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 15px 12px 10px;
+    border: 0;
+    font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+    font-size: 1.05rem;
+    line-height: 2.2;         /* leading holds the pinyin above each hanzi */
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    letter-spacing: var(--studio-ls);
+  }
+  .studio-input {
+    z-index: 2;
+    background: transparent;
+    color: var(--theme-text);
+    caret-color: var(--theme-text);
+    outline: none;
+    resize: none;
+    overflow-y: auto;
+  }
+  .studio-input::placeholder { color: #9aa0a6; font-size: 0.9rem; }
+  .studio-pinyin-layer {
+    z-index: 1;
+    overflow: hidden;
+    color: transparent;      /* hanzi are drawn by the textarea on top */
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  /* Pinyin is painted by an absolutely-placed span so it never widens the
+     character cell: both layers must wrap identically. */
+  .studio-pinyin-layer .py-ch { position: relative; }
+  .studio-pinyin-layer .py-t {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    /* Half the letter-spacing sits after the character, so centre on the
+       glyph instead of the letter-spaced box. */
+    transform: translateX(calc(-50% - var(--studio-ls) / 2));
+    font-size: var(--studio-py-size, 0.46em);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .studio-head-actions { display: flex; align-items: center; gap: 6px; }
+  .studio-pinyin-btn {
+    padding: 3px 10px;
+    border: 1px solid var(--theme-mid);
+    border-radius: 20px;
+    background: #fff;
+    color: var(--theme-accent);
+    font-size: 0.68rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .studio-pinyin-btn[aria-pressed="false"] { color: #9aa0a6; border-color: #e3e3e8; }
+
+  .studio-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .studio-count { margin-right: auto; font-size: 0.75rem; color: #6b6b7a; }
+  .studio-format {
+    padding: 5px 8px;
+    border: 1px solid var(--theme-mid);
+    border-radius: 20px;
+    background: #fff;
+    color: var(--theme-text);
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+  .studio-download {
+    padding: 6px 15px;
+    border: none;
+    border-radius: 30px;
+    background: var(--theme-accent);
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .studio-download:hover { filter: brightness(1.08); }
+
+  @media (min-width: 1000px) {
+    .app-layout {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 20px;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .app-layout > .card { flex: 1 1 auto; min-width: 0; margin: 0; }
+
+    .studio-panel {
+      display: none;
+      flex-direction: column;
+      position: sticky;
+      top: 20px;
+      flex: 0 0 360px;
+      width: 360px;
+      max-height: calc(100vh - 40px);
+      overflow: hidden;
+      padding: 14px 16px;
+      border: 1px solid var(--theme-light);
+      border-radius: 28px;
+      background: #fff;
+      box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.18);
+    }
+    body.studio-open .studio-panel { display: flex; }
+
+    /* Mirror of the top-left lessons (hamburger) button: visible only while the
+       studio is closed, so it is a deliberate open/close panel. */
+    .studio-open-btn {
+      display: flex;
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 2003;
+      width: 48px;
+      height: 48px;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--theme-mid);
+      border-radius: 14px;
+      background: #fff;
+      font-size: 1.45rem;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      transition: 0.2s;
+    }
+    .studio-open-btn:hover { transform: translateY(-1px); }
+    body.studio-open .studio-open-btn { display: none; }
+    /* Reserve the top-right corner, mirroring the padding-left used for the
+       hamburger so the button never overlaps the Settings chip. */
+    .app-layout > .card h1 { padding-right: 60px; }
+  }

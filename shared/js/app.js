@@ -5245,6 +5245,282 @@
   $('nextBtn').addEventListener('click', nextQuestion);
 
   // =====================================================================
+  // Writing studio — desktop right-hand panel (Chinese input + pinyin layer)
+  // =====================================================================
+  // The editor is a plain <textarea> (native caret, selection and IME) with a
+  // read-only ruby layer stacked behind it. Pinyin never lives in the editable
+  // text, so deleting / undoing can never push the caret into the pinyin row.
+  (function initStudio(){
+    const panel = $('studioPanel');
+    const input = $('studioEditor');
+    const layer = $('studioPinyinLayer');
+    const countEl = $('studioCount');
+    if (!panel || !input || !layer || !countEl) return;
+
+    const DRAFT_KEY = 'hsk.studio.draft.v1';
+    const OPEN_KEY = 'hsk.studio.open.v1';
+    const PY_SIZE_KEY = 'hsk.studio.pysize.v1';
+    let showPinyin = true;
+    let pySize = parseFloat(readStore(PY_SIZE_KEY)) || 0.46;
+    let saveTimer = null;
+
+    function readStore(key){ try { return localStorage.getItem(key); } catch (e){ return null; } }
+    function writeStore(key, val){ try { localStorage.setItem(key, val); } catch (e){ /* private mode */ } }
+
+    function textOf(){ return input.value || ''; }
+
+    // Pinyin is painted by absolutely-positioned spans (never <ruby>): ruby
+    // makes the browser expand the character cell, which would desync this
+    // layer from the textarea's line wrapping.
+    const HAN = /[\u3400-\u9fff\uf900-\ufaff]/;
+    function annotateLine(line){
+      const pys = perCharPinyin(line);
+      let out = '';
+      for (let k = 0; k < line.length; k++){
+        const ch = line[k];
+        if (!HAN.test(ch)){ out += escapeHtml(ch); continue; }
+        const py = pys ? (pys[k] || '') : '';
+        out += '<span class="py-ch">'
+          + (py ? `<span class="py-t tone-${toneOf(py)}">${escapeHtml(py)}</span>` : '')
+          + escapeHtml(ch)
+          + '</span>';
+      }
+      return out;
+    }
+
+    function syncScroll(){
+      layer.scrollTop = input.scrollTop;
+      layer.scrollLeft = input.scrollLeft;
+    }
+    function renderLayer(){
+      const text = showPinyin ? textOf() : '';
+      if (!text){ layer.innerHTML = ''; return; }
+      layer.innerHTML = text.split('\n')
+        .map(line => line ? annotateLine(line) : '')
+        .join('\n');
+      syncScroll();
+    }
+    function syncState(){
+      const text = textOf();
+      countEl.textContent = text.replace(/\s/g, '').length + ' 字';
+    }
+    function scheduleSave(){
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => writeStore(DRAFT_KEY, textOf()), 400);
+    }
+    function refresh(){
+      syncState();
+      renderLayer();
+    }
+
+    // ---- restore draft / open state / pinyin size ----
+    const savedDraft = readStore(DRAFT_KEY);
+    if (savedDraft) input.value = savedDraft;
+    if (readStore(OPEN_KEY) === '1') document.body.classList.add('studio-open');
+    setPinyinSize(pySize);
+
+    // ---- editing events ----
+    input.addEventListener('input', () => { refresh(); scheduleSave(); });
+    input.addEventListener('scroll', syncScroll);
+    // Clicking the padding/border of the box should still focus the textarea.
+    const wrap = $('studioEditorWrap');
+    if (wrap) wrap.addEventListener('mousedown', e => { if (e.target !== input) input.focus(); });
+
+    // ---- toolbar ----
+    const toolbar = $('studioToolbar');
+    if (toolbar){
+      // Keep the caret in the textarea when a button is pressed.
+      toolbar.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+      toolbar.addEventListener('click', e => {
+        const btn = e.target.closest('button[data-cmd], button[data-act]');
+        if (!btn) return;
+        input.focus();
+        const act = btn.dataset.act;
+        if (act === 'py-up'){ setPinyinSize(pySize + 0.04); return; }
+        if (act === 'py-down'){ setPinyinSize(pySize - 0.04); return; }
+        try { document.execCommand(btn.dataset.cmd, false, null); } catch (err){ /* unsupported */ }
+        refresh();
+        scheduleSave();
+      });
+    }
+    function setPinyinSize(v){
+      pySize = Math.min(0.9, Math.max(0.28, Math.round(v * 100) / 100));
+      panel.style.setProperty('--studio-py-size', pySize + 'em');
+      writeStore(PY_SIZE_KEY, String(pySize));
+    }
+
+    // ---- pinyin toggle ----
+    const pyBtn = $('studioPinyinBtn');
+    if (pyBtn) pyBtn.addEventListener('click', () => {
+      showPinyin = !showPinyin;
+      pyBtn.setAttribute('aria-pressed', showPinyin ? 'true' : 'false');
+      renderLayer();
+    });
+
+    // ---- open / close ----
+    const hideBtn = $('studioHideBtn');
+    const openBtn = $('studioOpenBtn');
+    if (hideBtn) hideBtn.addEventListener('click', () => {
+      document.body.classList.remove('studio-open');
+      writeStore(OPEN_KEY, '0');
+    });
+    if (openBtn) openBtn.addEventListener('click', () => {
+      document.body.classList.add('studio-open');
+      writeStore(OPEN_KEY, '1');
+      renderLayer();
+    });
+
+    // ---- export helpers ----
+    function docTitle(){
+      const first = textOf().split('\n').map(s => s.trim()).find(Boolean) || '';
+      return first.slice(0, 24) || '中文写作';
+    }
+    function nameBase(){
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+      const title = docTitle().replace(/[\s\\/:*?"<>|]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20) || 'writing';
+      return `${title}-${stamp}`;
+    }
+    function buildTxt(){
+      const text = textOf().trim();
+      return text ? text + '\n' : '';
+    }
+    function buildMd(){
+      const blocks = textOf().split(/\n\s*\n/)
+        .map(b => b.replace(/\n/g, ' ').trim())
+        .filter(Boolean);
+      return blocks.length ? blocks.join('\n\n') + '\n' : '';
+    }
+    function buildHtml(){
+      const text = textOf().replace(/\s+$/, '');
+      const body = text.split('\n').map(line => {
+        if (!line) return '';
+        return showPinyin ? rubyHtml(line) : escapeHtml(line);
+      }).join('\n');
+      return `<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(docTitle())}</title>
+<style>
+  body { margin: 0; padding: 32px 20px; background: #fff8fb; font-family: "PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif; color: #1e1e2a; }
+  .doc { max-width: 720px; margin: 0 auto; padding: 28px 30px; background: #fff; border-radius: 24px; box-shadow: 0 12px 30px -12px rgba(0,0,0,.18); font-size: 1.15rem; line-height: 2.2; white-space: pre-wrap; }
+  ruby { ruby-position: over; ruby-align: center; }
+  ruby rt { font-size: ${pySize}em; font-weight: 700; line-height: 1.2; padding: 0 1px; }
+  .tone-1 { color: #E53935; } .tone-2 { color: #EF6C00; } .tone-3 { color: #2E7D32; } .tone-4 { color: #1565C0; } .tone-5 { color: #9E9E9E; }
+</style>
+</head>
+<body>
+<div class="doc">${body}</div>
+</body>
+</html>
+`;
+    }
+
+    // Minimal store-only ZIP writer (no compression) so the bundle works offline.
+    let crcTable = null;
+    function crc32(bytes){
+      if (!crcTable){
+        crcTable = new Uint32Array(256);
+        for (let i = 0; i < 256; i++){
+          let c = i;
+          for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+          crcTable[i] = c >>> 0;
+        }
+      }
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) crc = crcTable[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+    function zipBlob(entries){
+      const parts = [];
+      const central = [];
+      let offset = 0;
+      const now = new Date();
+      const dosTime = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF;
+      const dosDate = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+      entries.forEach(entry => {
+        const name = new TextEncoder().encode(entry.name);
+        const data = entry.data;
+        const crc = crc32(data);
+        const head = new DataView(new ArrayBuffer(30));
+        head.setUint32(0, 0x04034b50, true);
+        head.setUint16(4, 20, true);
+        head.setUint16(6, 0x0800, true);      // UTF-8 file names
+        head.setUint16(8, 0, true);           // stored, no compression
+        head.setUint16(10, dosTime, true);
+        head.setUint16(12, dosDate, true);
+        head.setUint32(14, crc, true);
+        head.setUint32(18, data.length, true);
+        head.setUint32(22, data.length, true);
+        head.setUint16(26, name.length, true);
+        head.setUint16(28, 0, true);
+        parts.push(new Uint8Array(head.buffer), name, data);
+
+        const cd = new DataView(new ArrayBuffer(46));
+        cd.setUint32(0, 0x02014b50, true);
+        cd.setUint16(4, 20, true);
+        cd.setUint16(6, 20, true);
+        cd.setUint16(8, 0x0800, true);
+        cd.setUint16(10, 0, true);
+        cd.setUint16(12, dosTime, true);
+        cd.setUint16(14, dosDate, true);
+        cd.setUint32(16, crc, true);
+        cd.setUint32(20, data.length, true);
+        cd.setUint32(24, data.length, true);
+        cd.setUint16(28, name.length, true);
+        cd.setUint32(42, offset, true);
+        central.push(new Uint8Array(cd.buffer), name);
+        offset += 30 + name.length + data.length;
+      });
+      const centralSize = central.reduce((n, a) => n + a.length, 0);
+      const end = new DataView(new ArrayBuffer(22));
+      end.setUint32(0, 0x06054b50, true);
+      end.setUint16(8, entries.length, true);
+      end.setUint16(10, entries.length, true);
+      end.setUint32(12, centralSize, true);
+      end.setUint32(16, offset, true);
+      return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+    }
+
+    function download(blob, name){
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    const downloadBtn = $('studioDownloadBtn');
+    const formatSel = $('studioFormat');
+    if (downloadBtn) downloadBtn.addEventListener('click', () => {
+      const format = (formatSel && formatSel.value) || 'html';
+      const base = nameBase();
+      if (format === 'txt'){
+        download(new Blob([buildTxt()], { type: 'text/plain;charset=utf-8' }), base + '.txt');
+      } else if (format === 'md'){
+        download(new Blob([buildMd()], { type: 'text/markdown;charset=utf-8' }), base + '.md');
+      } else if (format === 'zip'){
+        const enc = new TextEncoder();
+        download(zipBlob([
+          { name: base + '.html', data: enc.encode(buildHtml()) },
+          { name: base + '.txt', data: enc.encode(buildTxt()) },
+          { name: base + '.md', data: enc.encode(buildMd()) }
+        ]), base + '.zip');
+      } else {
+        download(new Blob([buildHtml()], { type: 'text/html;charset=utf-8' }), base + '.html');
+      }
+    });
+
+    refresh();
+  })();
+
+  // =====================================================================
   // Start
   // =====================================================================
   autoSpeak = false;
