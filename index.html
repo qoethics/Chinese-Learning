@@ -237,14 +237,14 @@
    * 在这里设置密码和跳转地址。
    * 左边是密码（区分大小写），右边是跳转到的页面。
    */
-  // 部署到 EdgeOne 后跳转到目录形式 URL（如 /Winston，地址栏不再出现 index.html）。
-  // 本地用 file:// 打开时退回带 index.html 的相对路径，方便本地测试。
+  // 学生页现在都在 user/ 目录下，部署后跳转到目录形式 URL（如 /user/winston，地址栏不出现 index.html）。
+  // hsk1 / hsk2 仍在站点根目录。本地用 file:// 打开时退回带 index.html 的相对路径，方便本地测试。
   var IS_FILE = location.protocol === 'file:';
   var ACCOUNTS = {
-    "jessica": IS_FILE ? "user/jessica/index.html" : "/jessica",
-    "winston": IS_FILE ? "user/winston/index.html" : "/winston",
-    "brad": IS_FILE ? "user/brad/index.html" : "/brad",
-    "rafael": IS_FILE ? "user/rafael/index.html" : "/rafael",
+    "jessica": IS_FILE ? "user/jessica/index.html" : "/user/jessica",
+    "winston": IS_FILE ? "user/winston/index.html" : "/user/winston",
+    "brad": IS_FILE ? "user/brad/index.html" : "/user/brad",
+    "rafael": IS_FILE ? "user/rafael/index.html" : "/user/rafael",
     "hsk1": IS_FILE ? "hsk1/index.html" : "/hsk1",
     "hsk2": IS_FILE ? "hsk2/index.html" : "/hsk2"
   };

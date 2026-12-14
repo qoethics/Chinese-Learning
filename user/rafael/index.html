@@ -295,9 +295,7 @@ if (location.protocol !== 'file:') {
 document.getElementById('switchAccount').addEventListener('click', function (e) {
   e.preventDefault();
   try { sessionStorage.removeItem('study_login'); } catch (err) {}
-  var p = location.pathname.split('/');
-  p.pop(); p.pop(); p.push('index.html');
-  location.href = p.join('/');
+  location.href = (location.protocol === 'file:') ? '../../index.html' : '/';
 });
 </script>
 </body>

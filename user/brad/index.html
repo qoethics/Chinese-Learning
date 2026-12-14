@@ -207,15 +207,15 @@ if (location.protocol !== 'file:') {
       <span class="en">Quick Links</span>
     </div>
     <div class="nav-grid">
-      <a class="nav-item" href="../pinyin.html">
+      <a class="nav-item" href="../../pinyin.html">
         <span class="nav-icon c1">拼</span>
         <span class="nav-title">汉语拼音练习</span>
       </a>
-      <a class="nav-item" href="../hsk1/index.html">
+      <a class="nav-item" href="../../hsk1/index.html">
         <span class="nav-icon c2">H1</span>
         <span class="nav-title">HSK 1</span>
       </a>
-      <a class="nav-item" href="../hsk1-radicals-hanzi.html">
+      <a class="nav-item" href="../../hsk1-radicals-hanzi.html">
         <span class="nav-icon c3">字</span>
         <span class="nav-title">识字 · 偏旁练习</span>
       </a>
@@ -250,9 +250,7 @@ if (location.protocol !== 'file:') {
 document.getElementById('switchAccount').addEventListener('click', function (e) {
   e.preventDefault();
   try { sessionStorage.removeItem('study_login'); } catch (err) {}
-  var p = location.pathname.split('/');
-  p.pop(); p.pop(); p.push('index.html');
-  location.href = p.join('/');
+  location.href = (location.protocol === 'file:') ? '../../index.html' : '/';
 });
 </script>
 </body>
