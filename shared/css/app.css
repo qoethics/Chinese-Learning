@@ -2843,6 +2843,33 @@
     cursor: pointer;
   }
   .studio-download:hover { filter: brightness(1.08); }
+  .studio-student {
+    width: 110px;
+    padding: 5px 9px;
+    border: 1px solid var(--theme-mid);
+    border-radius: 20px;
+    background: #fff;
+    color: var(--theme-text);
+    font-size: 0.75rem;
+    outline: none;
+  }
+  .studio-student:focus { border-color: var(--theme-accent); }
+  .studio-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    transform: translateX(-50%) translateY(8px);
+    padding: 7px 16px;
+    border-radius: 999px;
+    background: rgba(63, 61, 77, 0.92);
+    color: #fff;
+    font-size: 0.82rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 9999;
+  }
+  .studio-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
   @media (min-width: 1000px) {
     /* Width of the writing studio; the divider writes this value. */

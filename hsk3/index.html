@@ -225,6 +225,9 @@ if (location.protocol !== 'file:') {
       <button type="button" data-cmd="undo" title="Undo">↶</button>
       <button type="button" data-cmd="redo" title="Redo">↷</button>
       <span class="studio-sep"></span>
+      <button type="button" data-act="clear" title="Clear all content">🗑</button>
+      <button type="button" data-act="copy" title="Copy all content">📋</button>
+      <span class="studio-sep"></span>
       <button type="button" data-act="py-down" title="Smaller pinyin">拼−</button>
       <button type="button" data-act="py-up" title="Larger pinyin">拼+</button>
       <span class="studio-sep"></span>
@@ -235,6 +238,7 @@ if (location.protocol !== 'file:') {
       <div class="studio-input" id="studioEditor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Chinese writing area" spellcheck="false"></div>
     </div>
     <div class="studio-foot">
+      <input class="studio-student" id="studioStudentName" type="text" placeholder="学生名字" aria-label="Student name" autocomplete="off" spellcheck="false">
       <span class="studio-count" id="studioCount">0 字</span>
       <select class="studio-format" id="studioFormat" aria-label="Download format">
         <option value="html">HTML · 带拼音</option>
