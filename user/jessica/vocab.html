@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<script>
+if (location.protocol !== 'file:') {
+  (function () {
+    var p = location.pathname;
+    if (!/\/$/.test(p)) {
+      p = /\.[^\/]+$/.test(p) ? p.slice(0, p.lastIndexOf('/') + 1) : p + '/';
+      var b = document.createElement('base');
+      b.href = p;
+      document.head.appendChild(b);
+    }
+  })();
+}
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jessica · 生词总表</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #3f3d4d; line-height: 1.7; -webkit-font-smoothing: antialiased;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    background-color: #fdfbff;
+    background-image: radial-gradient(circle at 6% -4%, #ffe3ee 0%, transparent 42%),
+      radial-gradient(circle at 96% 4%, #e7e1ff 0%, transparent 40%),
+      radial-gradient(circle at 50% 104%, #ddfaf0 0%, transparent 46%);
+    background-attachment: fixed; }
+  .page { max-width: 920px; margin: 0 auto; padding: 0 1.15rem 4rem; }
+  .hero { text-align: center; padding: 2.8rem 1rem 1rem; }
+  .hero h1 { margin: 0 0 .5rem; font-size: clamp(1.6rem, 5vw, 2.2rem); font-weight: 600; letter-spacing: .12em;
+    background: linear-gradient(100deg, #ef9cb4 0%, #a793e6 48%, #6fc7ab 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+  .hero .sub { margin: 0; font-size: .8rem; letter-spacing: .05em; color: #a49dba; }
+  .hero .back { display: inline-block; margin-top: .9rem; font-size: .78rem; color: #7a6bb5;
+    text-decoration: none; border-bottom: 1px dashed #c9c1dd; }
+  .hero .back:hover { color: #a793e6; border-bottom-color: #a793e6; }
+  .vocab-list { display: grid; gap: .7rem; margin-top: 1.4rem; }
+  .v-row { display: grid; grid-template-columns: 132px minmax(0, 1fr) 220px; gap: .4rem 1.1rem; align-items: start;
+    padding: .8rem 1rem; border-radius: 16px; background: rgba(255,255,255,.88);
+    border: 1px solid rgba(160,140,200,.16); box-shadow: 0 12px 32px -24px rgba(120,100,170,.6); }
+  .v-word { font-size: 1.32rem; font-weight: 600; letter-spacing: .04em; line-height: 1.4; }
+  .v-pinyin { font-size: .82rem; font-weight: 600; color: #8a8494; margin-top: 2px; }
+  .tone-1 { color: #E53935; } .tone-2 { color: #EF6C00; } .tone-3 { color: #2E7D32; }
+  .tone-4 { color: #1565C0; } .tone-5 { color: #9E9E9E; }
+  .v-defs { display: flex; flex-direction: column; gap: 2px; font-size: .84rem; min-width: 0; }
+  .v-def { display: flex; flex-wrap: wrap; gap: .35rem; align-items: baseline; }
+  .v-level { font-size: .7rem; font-weight: 700; color: #9D174D; background: #fdf2f8; border-radius: 999px; padding: 0 7px; white-space: nowrap; }
+  .v-pos { font-size: .72rem; color: #8a8494; font-style: italic; }
+  .v-en { color: #3f3d4d; }
+  .v-miss { color: #8a8494; font-style: italic; }
+  .v-meta { font-size: .74rem; color: #8a8494; display: flex; flex-direction: column; gap: 3px; }
+  .v-count { font-weight: 700; color: #7a6bb5; }
+  .v-src { display: flex; flex-wrap: wrap; gap: .25rem .45rem; }
+  .v-src a { color: #7a6bb5; text-decoration: none; border-bottom: 1px dashed #d7c9ee; }
+  .v-src a:hover { color: #a793e6; border-bottom-color: #a793e6; }
+  .empty { margin-top: 2rem; text-align: center; color: #a49dba; font-size: .85rem; }
+  @media (max-width: 640px) {
+    .v-row { grid-template-columns: 1fr; gap: .35rem; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="hero">
+    <h1>Jessica · 生词总表</h1>
+    <p class="sub">22 个生词 · 来自 2 篇笔记</p>
+    <a class="back" href="index.html">← 回到学生页面</a>
+  </header>
+    <div class="vocab-list">
+      <article class="v-row">
+        <div>
+          <div class="v-word">豆腐</div>
+          <div class="v-pinyin"><span class="tone-4">dòu</span> <span class="tone-5">fu</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def"><span class="v-level">HSK 5</span><span class="v-pos">noun</span><span class="v-en">tofu</span></div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 1 次</div>
+          <div class="v-src">来源：<a href="./%E5%B0%B1%E6%98%AF%E8%BF%99%E6%A0%B7%E5%90%A7-20261217-1726.html" title="2026年12月17日">《就是这样吧》</a></div>
+        </div>
+      </article>
+      <article class="v-row">
+        <div>
+          <div class="v-word">怎么样</div>
+          <div class="v-pinyin"><span class="tone-3">zěn</span> <span class="tone-5">me</span> <span class="tone-4">yàng</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def"><span class="v-level">HSK 1</span><span class="v-pos">pronoun</span><span class="v-en">how about, what do you think</span></div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 1 次</div>
+          <div class="v-src">来源：<a href="./%E5%B0%B1%E6%98%AF%E8%BF%99%E6%A0%B7%E5%90%A7-20261217-1726.html" title="2026年12月17日">《就是这样吧》</a></div>
+        </div>
+      </article>
+      <article class="v-row">
+        <div>
+          <div class="v-word">可以</div>
+          <div class="v-pinyin"><span class="tone-3">kě</span> <span class="tone-3">yǐ</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def"><span class="v-level">HSK 1</span><span class="v-pos">verb、adjective</span><span class="v-en">can, may; okay, fine</span></div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 1 次</div>
+          <div class="v-src">来源：<a href="./%E5%B0%B1%E6%98%AF%E8%BF%99%E6%A0%B7%E5%90%A7-20261217-1726.html" title="2026年12月17日">《就是这样吧》</a></div>
+        </div>
+      </article>
+      <article class="v-row">
+        <div>
+          <div class="v-word">香港</div>
+          <div class="v-pinyin"><span class="tone-1">xiāng</span> <span class="tone-3">gǎng</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def v-miss">未收录</div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 4 次</div>
+          <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》 ×4</a></div>
+        </div>
+      </article>
+      <article class="v-row">
+        <div>
+          <div class="v-word">厉害</div>
+          <div class="v-pinyin"><span class="tone-4">lì</span> <span class="tone-4">hài</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def"><span class="v-level">HSK 4</span><span class="v-pos">adjective</span><span class="v-en">severe, fierce, impressive, excellent</span></div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 1 次</div>
+          <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》</a></div>
+        </div>
+      </article>
+      <article class="v-row">
+        <div>
+          <div class="v-word">湿</div>
+          <div class="v-pinyin"><span class="tone-1">shī</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def"><span class="v-level">HSK 5</span><span class="v-pos">adjective</span><span class="v-en">wet, damp</span></div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 2 次</div>
+          <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》 ×2</a></div>
+        </div>
+      </article>
+      <article class="v-row">
+        <div>
+          <div class="v-word">维多利亚港</div>
+          <div class="v-pinyin"><span class="tone-2">wéi</span> <span class="tone-1">duō</span> <span class="tone-4">lì</span> <span class="tone-4">yà</span> <span class="tone-3">gǎng</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def v-miss">未收录</div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 1 次</div>
+          <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》</a></div>
+        </div>
+      </article>
+      <article class="v-row">
+        <div>
+          <div class="v-word">有名</div>
+          <div class="v-pinyin"><span class="tone-3">yǒu</span> <span class="tone-2">míng</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def"><span class="v-level">HSK 3</span><span class="v-pos">adjective</span><span class="v-en">famous</span></div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 2 次</div>
+          <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》 ×2</a></div>
+        </div>
+      </article>
+      <article class="v-row">
+        <div>
+          <div class="v-word">夜市</div>
+          <div class="v-pinyin"><span class="tone-4">yè</span> <span class="tone-4">shì</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def"><span class="v-level">HSK 5</span><span class="v-pos">noun</span><span class="v-en">night market</span></div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 1 次</div>
+          <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》</a></div>
+        </div>
+      </article>
+      <article class="v-row">
+        <div>
+          <div class="v-word">煲仔饭</div>
+          <div class="v-pinyin"><span class="tone-1">bāo</span> <span class="tone-3">zǎi</span> <span class="tone-4">fàn</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def v-miss">未收录</div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 1 次</div>
+          <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》</a></div>
+        </div>
+      </article>
+      <article class="v-row">
+        <div>
+          <div class="v-word">猜</div>
+          <div class="v-pinyin"><span class="tone-1">cāi</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def"><span class="v-level">HSK 4</span><span class="v-pos">verb</span><span class="v-en">to guess</span></div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 2 次</div>
+          <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》 ×2</a></div>
+        </div>
+      </article>
+      <article class="v-row">
+        <div>
+          <div class="v-word">兴趣</div>
+          <div class="v-pinyin"><span class="tone-4">xìng</span> <span class="tone-4">qù</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def"><span class="v-level">HSK 3</span><span class="v-pos">noun</span><span class="v-en">interest</span></div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 1 次</div>
+          <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》</a></div>
+        </div>
+      </article>
+      <article class="v-row">
+        <div>
+          <div class="v-word">炸鸡</div>
+          <div class="v-pinyin"><span class="tone-4">zhà</span> <span class="tone-1">jī</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def v-miss">未收录</div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 1 次</div>
+          <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》</a></div>
+        </div>
+      </article>
+      <article class="v-row">
+        <div>
+          <div class="v-word">高楼</div>
+          <div class="v-pinyin"><span class="tone-1">gāo</span> <span class="tone-2">lóu</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def v-miss">未收录</div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 2 次</div>
+          <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》 ×2</a></div>
+        </div>
+      </article>
+      <article class="v-row">
+        <div>
+          <div class="v-word">暑假</div>
+          <div class="v-pinyin"><span class="tone-3">shǔ</span> <span class="tone-4">jià</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def"><span class="v-level">HSK 4</span><span class="v-pos">noun</span><span class="v-en">summer vacation</span></div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 1 次</div>
+          <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》</a></div>
+        </div>
+      </article>
+      <article class="v-row">
+        <div>
+          <div class="v-word">放假</div>
+          <div class="v-pinyin"><span class="tone-4">fàng</span> <span class="tone-4">jià</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def"><span class="v-level">HSK 3</span><span class="v-pos">verb</span><span class="v-en">to have a holiday</span></div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 5 次</div>
+          <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》 ×5</a></div>
+        </div>
+      </article>
+      <article class="v-row">
+        <div>
+          <div class="v-word">一直</div>
+          <div class="v-pinyin"><span class="tone-4">yì</span> <span class="tone-2">zhí</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def"><span class="v-level">HSK 3</span><span class="v-pos">adverb</span><span class="v-en">always, straight</span></div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 1 次</div>
+          <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》</a></div>
+        </div>
+      </article>
+      <article class="v-row">
+        <div>
+          <div class="v-word">圣诞节</div>
+          <div class="v-pinyin"><span class="tone-4">shèng</span> <span class="tone-4">dàn</span> <span class="tone-2">jié</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def v-miss">未收录</div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 3 次</div>
+          <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》 ×3</a></div>
+        </div>
+      </article>
+      <article class="v-row">
+        <div>
+          <div class="v-word">历史</div>
+          <div class="v-pinyin"><span class="tone-4">lì</span> <span class="tone-3">shǐ</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def"><span class="v-level">HSK 3</span><span class="v-pos">noun</span><span class="v-en">history</span></div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 4 次</div>
+          <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》 ×4</a></div>
+        </div>
+      </article>
+      <article class="v-row">
+        <div>
+          <div class="v-word">土木工程</div>
+          <div class="v-pinyin"><span class="tone-3">tǔ</span> <span class="tone-4">mù</span> <span class="tone-1">gōng</span> <span class="tone-2">chéng</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def v-miss">未收录</div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 1 次</div>
+          <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》</a></div>
+        </div>
+      </article>
+      <article class="v-row">
+        <div>
+          <div class="v-word">建筑</div>
+          <div class="v-pinyin"><span class="tone-4">jiàn</span> <span class="tone-4">zhù</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def"><span class="v-level">HSK 5</span><span class="v-pos">verb、noun</span><span class="v-en">to build; building, architecture</span></div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 3 次</div>
+          <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》 ×3</a></div>
+        </div>
+      </article>
+      <article class="v-row">
+        <div>
+          <div class="v-word">塔</div>
+          <div class="v-pinyin"><span class="tone-3">tǎ</span></div>
+        </div>
+        <div class="v-defs"><div class="v-def"><span class="v-level">HSK 6</span><span class="v-pos">名</span><span class="v-en">pagoda</span></div></div>
+        <div class="v-meta">
+          <div class="v-count">出现 1 次</div>
+          <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》</a></div>
+        </div>
+      </article>
+    </div>
+</div>
+</body>
+</html>

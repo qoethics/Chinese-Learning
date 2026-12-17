@@ -5632,16 +5632,26 @@
     // ---- undo / redo (re-rendering drops the native undo stack) ----
     const undoStack = [];
     const redoStack = [];
+    function restoreSnapshot(snap){
+      if (!snap) return;
+      const nextText = typeof snap === 'string' ? snap : snap.text;
+      if (snap && Array.isArray(snap.vocab)){
+        vocab = snap.vocab.slice();
+        saveVocab();
+        renderVocab();
+      }
+      setText(nextText, true);
+    }
     function doUndo(){
       if (!undoStack.length) return;
-      redoStack.push(lastText);
-      setText(undoStack.pop(), true);
+      redoStack.push({ text: lastText, vocab: vocab.slice() });
+      restoreSnapshot(undoStack.pop());
       scheduleSave();
     }
     function doRedo(){
       if (!redoStack.length) return;
-      undoStack.push(lastText);
-      setText(redoStack.pop(), true);
+      undoStack.push({ text: lastText, vocab: vocab.slice() });
+      restoreSnapshot(redoStack.pop());
       scheduleSave();
     }
     function onEdit(){
@@ -5651,9 +5661,10 @@
         restoreSel(sel);
         return;
       }
-      undoStack.push(lastText);
+      undoStack.push({ text: lastText, vocab: vocab.slice() });
       if (undoStack.length > 100) undoStack.shift();
       redoStack.length = 0;
+      if (syncVocabWithText(next)) renderVocab();
       render(next, sel);
       scheduleSave();
     }
@@ -5767,10 +5778,11 @@
     }
     function clearAll(){
       if (lastText){
-        undoStack.push(lastText);
+        undoStack.push({ text: lastText, vocab: vocab.slice() });
         if (undoStack.length > 100) undoStack.shift();
         redoStack.length = 0;
       }
+      if (syncVocabWithText('')) renderVocab();
       setText('', true);
       scheduleSave();
     }
@@ -5861,6 +5873,14 @@
     document.body.appendChild(vocabPop);
     let popWord = '';
 
+    function syncVocabWithText(text){
+      if (!vocab.length) return false;
+      const next = vocab.filter(w => text.includes(w));
+      if (next.length === vocab.length) return false;
+      vocab = next;
+      saveVocab();
+      return true;
+    }
     function renderVocab(){
       if (!vocabWrapEl || !vocabList) return;
       vocabWrapEl.hidden = !vocab.length;
@@ -6227,6 +6247,7 @@
     if (vocabScroll) vocabScroll.addEventListener('scroll', () => { hideVocabDelPop(); hideVocabInfoPop(); }, { passive: true });
     window.addEventListener('scroll', () => { hideVocabDelPop(); hideVocabInfoPop(); }, { passive: true });
     window.addEventListener('resize', () => { hideVocabDelPop(); hideVocabInfoPop(); });
+    syncVocabWithText(lastText);
     renderVocab();
 
     // ---- toolbar ----
@@ -6300,7 +6321,11 @@
       const d = new Date();
       const pad = n => String(n).padStart(2, '0');
       const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
-      const title = docTitle().replace(/[\s\\/:*?"<>|]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20) || 'writing';
+      const title = docTitle()
+        .replace(/^\s*#+\s*/, '')
+        .replace(/[\s\\/:*?"<>|#%&]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 20) || 'writing';
       return `${title}-${stamp}`;
     }
     function buildTxt(){
