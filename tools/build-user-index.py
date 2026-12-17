@@ -83,20 +83,22 @@ def strip_tags(text):
 
 
 def parse_pinyin(inner):
-    pys, parts = [], []
+    pys, parts, tokens = [], [], []
     for attrs, txt in RT_RE.findall(inner):
         syllable = strip_tags(txt)
         if not syllable:
             continue
         m = re.search(r"tone-(\d)", attrs)
         esc = html.escape(syllable)
+        tone = int(m.group(1)) if m else 0
         if m:
-            cls = f"tone-{m.group(1)}"
+            cls = f"tone-{tone}"
             parts.append(f'<span class="{cls}">{esc}</span>')
         else:
             parts.append(esc)
         pys.append(syllable)
-    return " ".join(pys), " ".join(parts)
+        tokens.append([syllable, tone])
+    return " ".join(pys), " ".join(parts), tokens
 
 
 def span_text(body, cls):
@@ -149,6 +151,44 @@ def parse_chips(src):
     return chips
 
 
+def has_other_han(sentence, word):
+    return bool(re.search(r"[\u3400-\u9fff]", sentence.replace(word, "")))
+
+
+def parse_sentences(info_html):
+    out = []
+    if not info_html:
+        return out
+    for part in info_html.split('<div class="studio-vocab-pop-sent">')[1:]:
+        tm = re.search(
+            r'<span class="studio-vocab-pop-sent-text">(.*?)</span></div>', part, re.S
+        )
+        if not tm:
+            continue
+        text = strip_tags(tm.group(1))
+        pys = []
+        pm = re.search(r'<div class="studio-vocab-pop-py">(.*?)</div>', part, re.S)
+        if pm:
+            for tone, syl in re.findall(
+                r'<span class="py-tone-(\d)">(.*?)</span>', pm.group(1), re.S
+            ):
+                pys.append([html.unescape(syl).strip(), int(tone)])
+        out.append({"text": text, "py": pys})
+    return out
+
+
+def find_example_sentence(text, word):
+    if not text or word not in text:
+        return "", []
+    for part in re.split(r"(?<=[。！？!?])|\n", text):
+        s = part.strip()
+        if word not in s:
+            continue
+        if has_other_han(s, word):
+            return s, []
+    return "", []
+
+
 def scan_note_vocab(path):
     src = path.read_text(encoding="utf-8", errors="ignore")
     m = NOTE_RE.match(path.name)
@@ -181,17 +221,28 @@ def scan_note_vocab(path):
         if word in seen:
             continue
         seen.add(word)
-        pinyin, pinyin_html = parse_pinyin(inner)
-        defs = parse_defs(info.get(word, ""))
+        pinyin, pinyin_html, pinyin_tokens = parse_pinyin(inner)
+        info_html = info.get(word, "")
+        defs = parse_defs(info_html)
         if not pinyin and defs:
             pinyin = defs[0].get("pinyin", "")
             pinyin_html = html.escape(pinyin)
+        example, example_py = "", []
+        for sent in parse_sentences(info_html):
+            if word in sent["text"] and has_other_han(sent["text"], word):
+                example, example_py = sent["text"], sent["py"]
+                break
+        if not example:
+            example, example_py = find_example_sentence(body_text, word)
         words.append(
             {
                 "word": word,
                 "pinyin": pinyin,
                 "pinyin_html": pinyin_html,
                 "defs": defs,
+                "example": example,
+                "example_py": example_py,
+                "py_tokens": pinyin_tokens,
             }
         )
     if not words:
@@ -257,6 +308,27 @@ VOCAB_CSS = """
   .v-row { display: grid; grid-template-columns: 132px minmax(0, 1fr) 220px; gap: .4rem 1.1rem; align-items: start;
     padding: .8rem 1rem; border-radius: 16px; background: rgba(255,255,255,.88);
     border: 1px solid rgba(160,140,200,.16); box-shadow: 0 12px 32px -24px rgba(120,100,170,.6); }
+  .v-row[hidden] { display: none; }
+  .vocab-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 1.2rem 0 0; padding: .5rem .8rem;
+    border-radius: 12px; background: #faf8ff; border: 1px solid #e7e2f2; font-size: .78rem; color: #6b6b7a; }
+  .vocab-filter[hidden] { display: none; }
+  .vocab-filter button { border: 1px solid #e5def3; background: #fff; color: #7a6bb5; border-radius: 999px;
+    padding: 1px 10px; font-size: .72rem; cursor: pointer; font-family: inherit; }
+  .vocab-filter button:hover { background: #f4eefe; }
+  .vocab-head { display: grid; grid-template-columns: 132px minmax(0, 1fr) 220px; gap: .4rem 1.1rem;
+    align-items: center; margin-top: 1.2rem; padding: 0 .2rem; font-size: .74rem; color: #8a8494; }
+  .vhead-col { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+  .vhead-meta { justify-content: flex-start; }
+  .shadow-btn { border: 1px solid #e5def3; background: #fff; color: #5b5672; border-radius: 999px;
+    padding: 2px 10px; font-size: .7rem; cursor: pointer; font-family: inherit; }
+  .shadow-btn:hover { background: #f4eefe; border-color: #bfaee9; }
+  .shadow-btn.active { background: #a793e6; border-color: #a793e6; color: #fff; }
+  .vocab-list.shadow-word .v-row:not(.revealed) .v-col-word > *,
+  .vocab-list.shadow-defs .v-row:not(.revealed) .v-col-defs > * { visibility: hidden; }
+  .vocab-list.shadow-word .v-row:not(.revealed),
+  .vocab-list.shadow-defs .v-row:not(.revealed) { cursor: pointer; background: #faf8ff; }
+  .vocab-list.shadow-word .v-row.revealed .v-col-word,
+  .vocab-list.shadow-defs .v-row.revealed .v-col-defs { background: #fff7cf; border-radius: 8px; }
   .v-word { font-size: 1.32rem; font-weight: 600; letter-spacing: .04em; line-height: 1.4; }
   .v-pinyin { font-size: .82rem; font-weight: 600; color: #8a8494; margin-top: 2px; }
   .tone-1 { color: #E53935; } .tone-2 { color: #EF6C00; } .tone-3 { color: #2E7D32; }
@@ -269,13 +341,796 @@ VOCAB_CSS = """
   .v-miss { color: #8a8494; font-style: italic; }
   .v-meta { font-size: .74rem; color: #8a8494; display: flex; flex-direction: column; gap: 3px; }
   .v-count { font-weight: 700; color: #7a6bb5; }
-  .v-src { display: flex; flex-wrap: wrap; gap: .25rem .45rem; }
+  .v-correct { font-size: .68rem; color: #1f7a4d; }
+  .count-mode { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 12px; font-size: .76rem; color: #8a8494; }
+  .cm-label { color: #a49dba; }
+  .cm-btn { border: 1px solid #e5def3; background: #fff; color: #5b5672; border-radius: 999px; padding: 2px 12px; font-size: .74rem; cursor: pointer; font-family: inherit; }
+  .cm-btn:hover { background: #f4eefe; }
+  .cm-btn.active { background: #a793e6; border-color: #a793e6; color: #fff; }
+  .day-counter { display: flex; flex-wrap: wrap; gap: 6px; margin: .45rem 0 0; }
+  .dc-chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: .72rem; background: #fff; border: 1px solid #e5def3; color: #5b5672; }
+  .dc-chip.zero { background: #fff4f4; border-color: #f3c6c6; color: #b3261e; }
+  .dc-chip.other { background: #e6f7ee; border-color: #a9dfbe; color: #1f7a4d; }
+  .dc-chip.total { color: #7a6bb5; }
+  .congrats-overlay { position: fixed; inset: 0; z-index: 9999; background: rgba(63,61,77,.38); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+  .congrats-overlay[hidden] { display: none; }
+  .congrats-card { background: #fff; border-radius: 22px; padding: 1.4rem 1.8rem; text-align: center; box-shadow: 0 24px 60px -20px rgba(80,60,130,.6); border: 1px solid #e5def3; }
+  .congrats-emoji { font-size: 2.6rem; line-height: 1.2; }
+  .congrats-title { font-size: 1.15rem; font-weight: 700; color: #7a6bb5; margin: .3rem 0 .2rem; }
+  .congrats-text { font-size: .82rem; color: #6b6b7a; margin-bottom: .9rem; }
+  .congrats-close { border: none; background: #a793e6; color: #fff; border-radius: 999px; padding: 6px 22px; font-size: .82rem; cursor: pointer; font-family: inherit; }
+  .congrats-close:hover { background: #927ddd; }
+  .v-src { display: flex; flex-wrap: wrap; gap: .25rem .45rem; margin-top: 3px; }
   .v-src a { color: #7a6bb5; text-decoration: none; border-bottom: 1px dashed #d7c9ee; }
   .v-src a:hover { color: #a793e6; border-bottom-color: #a793e6; }
+  .v-ticks { display: flex; gap: 4px; margin-top: 3px; }
+  .vtick { width: 14px; height: 14px; border-radius: 4px; border: 1px solid #d7c9ee; background: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 10px; line-height: 1; color: #fff; }
+  .vtick.on { background: #6fc7ab; border-color: #6fc7ab; }
+  .vtick.on::after { content: '✓'; font-weight: 700; }
+  .vtick { cursor: pointer; }
+  .vtick:hover { border-color: #a793e6; }
   .empty { margin-top: 2rem; text-align: center; color: #a49dba; font-size: .85rem; }
+  .mchart { margin: 1.4rem 0 0; padding: .9rem 1rem 1rem; border-radius: 16px; background: rgba(255,255,255,.88);
+    border: 1px solid rgba(160,140,200,.16); box-shadow: 0 12px 32px -24px rgba(120,100,170,.6); }
+  .mchart-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; }
+  .mchart-title { font-size: .95rem; font-weight: 700; color: #5b5672; }
+  .mchart-sub { font-size: .72rem; color: #a49dba; }
+  .mchart-body { display: flex; gap: 6px; margin-top: .8rem; }
+  .mchart-y { flex: none; width: 26px; height: 180px; display: flex; flex-direction: column;
+    justify-content: space-between; align-items: flex-end; font-size: .6rem; color: #a49dba;
+    font-family: system-ui, sans-serif; }
+  .mchart-main { flex: 1; min-width: 0; }
+  .mchart-plot { position: relative; height: 180px; }
+  .mchart-grid { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
+  .mchart-grid span { display: block; border-top: 1px dashed rgba(160,140,200,.18); }
+  .mchart-grid span:last-child { border-top: 1px solid rgba(160,140,200,.28); }
+  .mchart-bars { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 100%; }
+  .mcol { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; border-radius: 4px; }
+  .mcol.clickable { cursor: pointer; }
+  .mcol.clickable:hover { background: rgba(167,147,230,.10); }
+  .mcol.selected { background: rgba(167,147,230,.16); }
+  .mbar { width: 100%; max-width: 22px; display: flex; flex-direction: column-reverse; border-radius: 4px 4px 0 0; overflow: hidden; }
+  .mseg { display: block; width: 100%; flex: 0 0 auto; }
+  .mchart-x { display: flex; gap: 3px; margin-top: 4px; }
+  .mxlabel { flex: 1; min-width: 0; text-align: center; font-size: .55rem; color: #b3aac9; font-family: system-ui, sans-serif; }
+  .mxlabel.today { color: #7a6bb5; font-weight: 700; }
+  .mchart-legend { display: flex; flex-wrap: wrap; gap: .35rem .9rem; margin-top: .7rem; font-size: .74rem; color: #6b6b7a; }
+  .mlegend-item i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+  .mchart-empty { margin-top: .8rem; padding: .6rem 0; color: #a49dba; font-size: .8rem; }
+  .mchart-detail { margin-top: .8rem; padding: .7rem .85rem; border-radius: 12px; background: #faf8ff;
+    border: 1px solid #e7e2f2; font-size: .8rem; color: #5b5672; }
+  .mchart-detail:empty { display: none; }
+  .mdetail-head { font-weight: 700; color: #7a6bb5; margin-bottom: .35rem; }
+  .mdetail-batch { margin-top: .45rem; }
+  .mdetail-batch-title { font-size: .74rem; color: #8a8494; margin-bottom: .25rem; }
+  .mdetail-words { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .mword { display: inline-flex; align-items: baseline; gap: 4px; padding: 2px 8px; border-radius: 8px;
+    background: #fff; border: 1px solid #e5def3; color: #3f3d4d; font-size: .86rem; }
+  .mword i { font-style: normal; font-size: .68rem; color: #8a8494; }
+  .mword-cnt { font-size: .62rem; color: #1f7a4d; font-weight: 700; margin-left: 2px; }
+  .review-games { margin-top: .8rem; padding-top: .8rem; border-top: 1px dashed #e5def3; }
+  .rg-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .45rem; }
+  .rg-title { font-size: .85rem; font-weight: 700; color: #5b5672; }
+  .rg-stat { margin-left: auto; display: inline-flex; align-items: center; gap: .55rem; font-size: .74rem; color: #8a8494; }
+  .rg-score { color: #7a6bb5; font-weight: 700; }
+  .rg-reset { border: 1px solid #e5def3; background: #fff; color: #7a6bb5; border-radius: 8px; padding: 1px 8px; cursor: pointer; font-size: .78rem; }
+  .rg-reset:hover { background: #f4eefe; }
+  .rg-menu { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: .6rem; }
+  .rg-btn { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 10px;
+    border: 1px solid #e5def3; background: #fff; color: #5b5672; font-size: .78rem; cursor: pointer; font-family: inherit; }
+  .rg-btn small { font-size: .62rem; color: #a49dba; }
+  .rg-btn:hover { background: #f4eefe; }
+  .rg-btn.active { background: #a793e6; border-color: #a793e6; color: #fff; }
+  .rg-btn.active small { color: rgba(255,255,255,.82); }
+  .rg-body { min-height: 150px; padding: .8rem .9rem; border-radius: 12px; background: #fff; border: 1px solid #e5def3; }
+  .rg-q { font-size: .82rem; color: #6b6b7a; margin-bottom: .45rem; }
+  .rg-word { text-align: center; font-size: 1.9rem; font-weight: 600; letter-spacing: .06em; color: #3f3d4d; line-height: 1.4; }
+  .rg-word .rg-py { display: block; text-align: center; font-size: .78rem; font-weight: 600; color: #8a8494; letter-spacing: .02em; }
+  .rg-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: .6rem; }
+  .rg-opt { padding: 8px 10px; border-radius: 10px; border: 1px solid #e5def3; background: #fff; color: #3f3d4d;
+    font-size: .86rem; cursor: pointer; font-family: inherit; line-height: 1.35; }
+  .rg-opt:hover { background: #f7f3fe; border-color: #bfaee9; }
+  .rg-opt.correct { background: #e6f7ee; border-color: #7fcf9f; color: #1f7a4d; }
+  .rg-opt.wrong { background: #fdecec; border-color: #f3a6a6; color: #b3261e; }
+  .rg-opt small { display: block; font-size: .66rem; color: #8a8494; }
+  .rg-fill-sent { font-size: 1.25rem; line-height: 2.3; text-align: center; color: #3f3d4d; }
+  .rg-fill-sent ruby { ruby-position: over; ruby-align: center; }
+  .rg-fill-sent ruby rt { font-size: .62em; font-weight: 700; line-height: 1.2; padding: 0 1px; }
+  .rg-blank { display: inline-block; min-width: 3em; padding: 0 4px; border-bottom: 2px solid #bfaee9; color: #7a6bb5; font-weight: 700; }
+  .rg-mole-target { font-size: .86rem; color: #5b5672; text-align: center; margin-bottom: .5rem; }
+  .rg-mole-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .rg-mole-cell { padding: 9px 6px; border-radius: 10px; border: 1px solid #e5def3; background: #faf8ff;
+    text-align: center; font-size: .84rem; font-weight: 600; color: #5b5672; cursor: pointer; line-height: 1.3; }
+  .rg-mole-word { display: inline-block; font-size: 1.12rem; line-height: 1.25; }
+  .rg-mole-word ruby { ruby-position: over; ruby-align: center; }
+  .rg-mole-word ruby rt { font-size: .69em; font-weight: 700; line-height: 1.2; padding: 0 1px; }
+  .rg-mole-cell:hover { background: #f1edfb; }
+  .rg-mole-cell.hit { background: #e6f7ee; border-color: #7fcf9f; color: #1f7a4d; }
+  .rg-mole-cell.miss { background: #fdecec; border-color: #f3a6a6; color: #b3261e; }
+  .rg-mem-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .rg-mem-card { min-height: 54px; display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: 4px; border-radius: 10px; border: 1px solid #e5def3; background: #faf8ff; color: #b3aac9;
+    font-size: .78rem; cursor: pointer; word-break: break-word; }
+  .rg-mem-card.open { background: #fff; color: #3f3d4d; border-color: #bfaee9; }
+  .rg-mem-card.matched { background: #e6f7ee; border-color: #7fcf9f; color: #1f7a4d; }
+  .rg-feedback { min-height: 1.3em; margin-top: .5rem; font-size: .78rem; color: #8a8494; }
+  .rg-feedback.ok { color: #1f7a4d; }
+  .rg-feedback.bad { color: #b3261e; }
+  .rg-empty { text-align: center; color: #a49dba; font-size: .8rem; padding: .6rem 0; }
   @media (max-width: 640px) {
     .v-row { grid-template-columns: 1fr; gap: .35rem; }
   }
+"""
+
+
+MEMORY_JS = """
+(function () {
+  var root = document.getElementById('memoryChart');
+  if (!root) return;
+  var batches = __BATCHES__;
+  var INTERVALS = [1, 2, 4, 7, 15, 30];
+  var COLORS = ['#ef9cb4', '#a793e6', '#6fc7ab', '#7ea9e0', '#f2a882', '#f7d98a', '#8fd8bd', '#c7a6e8', '#e89bb7', '#93c99f'];
+  var PLOT_H = 180;
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function parseDate(s) {
+    var p = String(s || '').split('-');
+    if (p.length !== 3) return null;
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function addDays(d, n) {
+    var x = new Date(d.getTime());
+    x.setDate(x.getDate() + n);
+    return x;
+  }
+  function fmtDate(d) { return (d.getMonth() + 1) + '月' + d.getDate() + '日'; }
+  var CORRECT_KEY = 'hsk.vocab.correct.v1';
+  var TODAY_KEY = 'hsk.vocab.correct.today.v1';
+  var TICKS_KEY = 'hsk.vocab.ticks.v1';
+  var correctCounts = {};
+  try { correctCounts = JSON.parse(localStorage.getItem(CORRECT_KEY) || '{}') || {}; } catch (e) { correctCounts = {}; }
+  var tickData = {};
+  try { tickData = JSON.parse(localStorage.getItem(TICKS_KEY) || '{}') || {}; } catch (e) { tickData = {}; }
+  function saveTicks() { try { localStorage.setItem(TICKS_KEY, JSON.stringify(tickData)); } catch (e) {} }
+  function getTickSlots(word) {
+    var arr = tickData[word];
+    var slots = [null, null, null, null, null, null];
+    if (Array.isArray(arr)) {
+      for (var i = 0; i < 6; i++) slots[i] = i < arr.length && arr[i] ? arr[i] : null;
+    }
+    return slots;
+  }
+  function storeTickSlots(word, slots) {
+    tickData[word] = slots;
+    saveTicks();
+    syncTicksDisplay();
+  }
+  function syncTicksDisplay() {
+    var hosts = document.querySelectorAll('[data-ticks-word]');
+    for (var ti = 0; ti < hosts.length; ti++) {
+      var word = hosts[ti].getAttribute('data-ticks-word');
+      var slots = getTickSlots(word);
+      var boxes = hosts[ti].querySelectorAll('.vtick');
+      for (var tj = 0; tj < boxes.length; tj++) boxes[tj].classList.toggle('on', !!slots[tj]);
+      var dates = slots.filter(function (x) { return !!x; });
+      hosts[ti].setAttribute('title', dates.length ? ('已复习：' + dates.join('、')) : '点击打勾 / 取消');
+    }
+  }
+  function tickWord(word) {
+    if (!word) return;
+    var ds = todayStr();
+    var slots = getTickSlots(word);
+    if (slots.indexOf(ds) >= 0) return;
+    var idx = slots.indexOf(null);
+    if (idx < 0) return;
+    slots[idx] = ds;
+    storeTickSlots(word, slots);
+  }
+  function toggleTickSlot(word, slot) {
+    if (!word || slot < 0 || slot >= 6) return;
+    var slots = getTickSlots(word);
+    slots[slot] = slots[slot] ? null : todayStr();
+    storeTickSlots(word, slots);
+  }
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+  }
+  var todayData = { date: todayStr(), counts: {} };
+  try {
+    var tdSaved = JSON.parse(localStorage.getItem(TODAY_KEY) || 'null');
+    if (tdSaved && tdSaved.date === todayData.date && tdSaved.counts && typeof tdSaved.counts === 'object') {
+      todayData = tdSaved;
+    }
+  } catch (e) {}
+  function saveCorrect() { try { localStorage.setItem(CORRECT_KEY, JSON.stringify(correctCounts)); } catch (e) {} }
+  function saveToday() { try { localStorage.setItem(TODAY_KEY, JSON.stringify(todayData)); } catch (e) {} }
+  function ensureToday() {
+    var ds = todayStr();
+    if (todayData.date !== ds) { todayData = { date: ds, counts: {} }; saveToday(); }
+  }
+  var countMode = 'today';
+  function getCorrectAll(word) { return Number(correctCounts[word]) || 0; }
+  function getCorrectToday(word) { ensureToday(); return Number(todayData.counts[word]) || 0; }
+  function getShownCorrect(word) { return countMode === 'all' ? getCorrectAll(word) : getCorrectToday(word); }
+  function dayComplete() {
+    if (!game.words.length) return false;
+    for (var di3 = 0; di3 < game.words.length; di3++) {
+      if (getShownCorrect(game.words[di3].w) < 1) return false;
+    }
+    return true;
+  }
+  function updateDayCounter() {
+    var host = document.querySelector('#dayCounter');
+    if (!host) return;
+    if (!game.words.length) { host.innerHTML = ''; return; }
+    var zero = 0;
+    game.words.forEach(function (w) { if (getShownCorrect(w.w) === 0) zero++; });
+    var other = game.words.length - zero;
+    host.innerHTML = '<span class="dc-chip zero">' + (countMode === 'all' ? '累计' : '今日') +
+      ' 0 次：' + zero + ' 词</span>' +
+      '<span class="dc-chip other">其它：' + other + ' 词</span>' +
+      '<span class="dc-chip total">共 ' + game.words.length + ' 词</span>';
+  }
+  function syncCorrectDisplay() {
+    var cmBtns = document.querySelectorAll('#countModeBar button[data-cm]');
+    for (var cb = 0; cb < cmBtns.length; cb++) {
+      cmBtns[cb].classList.toggle('active', cmBtns[cb].getAttribute('data-cm') === countMode);
+    }
+    updateDayCounter();
+  }
+  function showCongrats() {
+    var pop = document.getElementById('congratsPop');
+    if (pop) pop.hidden = false;
+  }
+  function hideCongrats() {
+    var pop = document.getElementById('congratsPop');
+    if (pop) pop.hidden = true;
+  }
+  function checkCongrats() {
+    var done = dayComplete();
+    if (done && !game.wasDone) showCongrats();
+    game.wasDone = done;
+  }
+  function bumpCorrect(word) {
+    if (!word) return;
+    ensureToday();
+    correctCounts[word] = getCorrectAll(word) + 1;
+    saveCorrect();
+    todayData.counts[word] = getCorrectToday(word) + 1;
+    saveToday();
+    tickWord(word);
+    syncCorrectDisplay();
+    checkCongrats();
+  }
+  function priorityWords(list) {
+    return list.slice().sort(function (a, b) { return getCorrectAll(a.w) - getCorrectAll(b.w); });
+  }
+  var today = new Date();
+  today.setHours(0, 0, 0, 0);
+  var days = [];
+  var max = 0;
+  var i;
+  for (i = 0; i <= 30; i++) days.push({ diff: i, date: addDays(today, i), items: [], total: 0 });
+  batches.forEach(function (b, bi) {
+    b.color = COLORS[bi % COLORS.length];
+    var nd = parseDate(b.date);
+    if (!nd) return;
+    INTERVALS.forEach(function (gap) {
+      var due = addDays(nd, gap);
+      var diff = Math.round((due.getTime() - today.getTime()) / 86400000);
+      if (diff < 0 || diff > 30) return;
+      var day = days[diff];
+      day.items.push({ batch: b, gap: gap });
+      day.total += Number(b.count) || 0;
+    });
+  });
+  days.forEach(function (d) { if (d.total > max) max = d.total; });
+  var legend = batches.map(function (b) {
+    var d = parseDate(b.date);
+    return '<span class="mlegend-item"><i style="background:' + b.color + '"></i>《' + esc(b.title) + '》 · ' +
+      (d ? esc(fmtDate(d)) : '') + ' · ' + (Number(b.count) || 0) + ' 词</span>';
+  }).join('');
+  var head = '<div class="mchart-head"><span class="mchart-title">📈 艾宾浩斯复习计划</span>' +
+    '<span class="mchart-sub">未来 30 天 · 复习节点 1 / 2 / 4 / 7 / 15 / 30 天 · x 轴：距今天数 · 今天 ' +
+    esc(fmtDate(today)) + '</span></div>';
+  if (!batches.length) {
+    root.innerHTML = head + '<div class="mchart-empty">还没有带日期的笔记</div>';
+    return;
+  }
+  if (!max) {
+    root.innerHTML = head + '<div class="mchart-empty">未来 30 天没有复习安排</div>' +
+      '<div class="mchart-legend">' + legend + '</div>';
+    return;
+  }
+  var cols = '';
+  for (i = 0; i < days.length; i++) {
+    var d = days[i];
+    var barPx = d.total ? Math.max(2, d.total / max * PLOT_H) : 0;
+    var segs = '';
+    d.items.forEach(function (it) {
+      var cnt = Number(it.batch.count) || 0;
+      var segPx = d.total ? cnt / d.total * barPx : 0;
+      var tip = '《' + it.batch.title + '》 · 第 ' + it.gap + ' 天复习 · ' + fmtDate(d.date) + ' · ' + cnt + ' 词';
+      segs += '<span class="mseg" style="height:' + segPx.toFixed(1) + 'px;background:' + it.batch.color +
+        '" title="' + esc(tip) + '"></span>';
+    });
+    var colTitle = fmtDate(d.date) + (d.total ? ' · ' + d.total + ' 词' : '');
+    cols += '<div class="mcol' + (d.total ? ' clickable' : '') + '" data-day="' + i + '" title="' + esc(colTitle) + '">' +
+      (barPx ? '<div class="mbar" style="height:' + barPx.toFixed(1) + 'px">' + segs + '</div>' : '') +
+      '</div>';
+  }
+  var labels = days.map(function (d, di) {
+    return '<div class="mxlabel' + (di === 0 ? ' today' : '') + '">' + (di === 0 ? '今天' : di) + '</div>';
+  }).join('');
+  root.innerHTML = head +
+    '<div class="mchart-body">' +
+      '<div class="mchart-y"><span>' + max + '</span><span>' + Math.round(max / 2) + '</span><span>0</span></div>' +
+      '<div class="mchart-main">' +
+        '<div class="mchart-plot"><div class="mchart-grid"><span></span><span></span><span></span></div>' +
+        '<div class="mchart-bars">' + cols + '</div></div>' +
+        '<div class="mchart-x">' + labels + '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="mchart-legend">' + legend + '</div>' +
+    '<div class="mchart-detail" id="mchartDetail"></div>';
+  var detail = root.querySelector('#mchartDetail');
+  var GAME_MODES = [
+    ['pairs', '🔤', '搭配', 'Match'],
+    ['fill', '✏️', '填空', 'Fill Blank'],
+    ['mole', '🐹', '打地鼠', 'Whack-a-Mole'],
+    ['memory', '🧠', '记忆配对', 'Memory']
+  ];
+  var game = { day: -1, words: [], pairsWords: [], fillWords: [], mode: 'pairs', idx: 0, score: 0, answered: false, mole: null, mem: null };
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function dayWords(d) {
+    var seen = {}, list = [];
+    d.items.forEach(function (it) {
+      (it.batch.words || []).forEach(function (w) {
+        if (seen[w.w]) return;
+        seen[w.w] = true;
+        list.push({
+          w: w.w, p: w.p || '', en: w.en || '', s: w.s || '', sp: w.sp || [], t: w.t || []
+        });
+      });
+    });
+    return list;
+  }
+  function rgFeedback(msg, cls) {
+    var el = root.querySelector('#rgFeedback');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.className = 'rg-feedback' + (cls ? ' ' + cls : '');
+  }
+  function updateGameStat() {
+    var sc = root.querySelector('#rgScore');
+    if (sc) sc.textContent = String(game.score);
+    var cnt = root.querySelector('#rgCounter');
+    if (!cnt) return;
+    if (game.mode === 'mole') cnt.textContent = game.mole ? ('✅ ' + game.mole.correct + ' | ❌ ' + game.mole.wrong) : '';
+    else if (game.mode === 'memory') cnt.textContent = '';
+    else {
+      var total = game.mode === 'fill' ? game.fillWords.length : game.words.length;
+      cnt.textContent = (total ? (game.idx % total) + 1 : 0) + ' / ' + total;
+    }
+  }
+  function renderGame() {
+    var body = root.querySelector('#rgBody');
+    if (!body) return;
+    if (!game.words.length) { body.innerHTML = '<div class="rg-empty">这天没有单词</div>'; updateGameStat(); return; }
+    if (game.mode === 'pairs') renderPairs(body);
+    else if (game.mode === 'fill') renderFillGame(body);
+    else if (game.mode === 'mole') renderMoleGame(body);
+    else if (game.mode === 'memory') renderMemoryGame(body);
+    updateGameStat();
+  }
+  function renderGamesShell() {
+    var wrap = root.querySelector('#reviewGames');
+    if (!wrap) return;
+    var btns = GAME_MODES.map(function (m) {
+      return '<button type="button" class="rg-btn' + (game.mode === m[0] ? ' active' : '') +
+        '" data-game="' + m[0] + '"><span>' + m[1] + '</span>' + m[2] + '<small>' + m[3] + '</small></button>';
+    }).join('');
+    wrap.innerHTML = '<div class="rg-head"><span class="rg-title">🎮 复习游戏</span>' +
+      '<span class="rg-stat"><span id="rgCounter"></span>' +
+      '<span class="rg-score">🏆 <b id="rgScore">0</b></span>' +
+      '<button type="button" class="rg-reset" id="rgReset" title="重新开始">⟳</button></span></div>' +
+      '<div class="rg-menu">' + btns + '</div>' +
+      '<div class="rg-body" id="rgBody"></div>' +
+      '<div class="rg-feedback" id="rgFeedback"></div>';
+    var mb = wrap.querySelectorAll('.rg-btn');
+    for (var i = 0; i < mb.length; i++) {
+      mb[i].addEventListener('click', function () {
+        game.mode = this.getAttribute('data-game');
+        var all = wrap.querySelectorAll('.rg-btn');
+        for (var j = 0; j < all.length; j++) all[j].classList.toggle('active', all[j] === this);
+        game.idx = 0; game.answered = false; game.mole = null; game.mem = null;
+        rgFeedback('');
+        renderGame();
+      });
+    }
+    wrap.querySelector('#rgReset').addEventListener('click', function () {
+      game.idx = 0; game.score = 0; game.answered = false; game.mole = null; game.mem = null;
+      rgFeedback('');
+      renderGame();
+    });
+    renderGame();
+  }
+  function renderPairs(body) {
+    var item = game.pairsWords[game.idx % game.pairsWords.length];
+    var others = shuffle(game.words.filter(function (w) { return w.w !== item.w; })).slice(0, 3);
+    var opts = shuffle([item].concat(others));
+    var html = '<div class="rg-q">🔤 Match “' + esc(item.w) + '” with its English meaning</div>' +
+      '<div class="rg-word">' + esc(item.w) + '<span class="rg-py">' + esc(item.p) + '</span></div>' +
+      '<div class="rg-options">';
+    for (var i = 0; i < opts.length; i++) {
+      html += '<button type="button" class="rg-opt" data-i="' + i + '">' + esc(opts[i].en || opts[i].w) + '</button>';
+    }
+    html += '</div>';
+    body.innerHTML = html;
+    var btns = body.querySelectorAll('.rg-opt');
+    for (var k = 0; k < btns.length; k++) {
+      btns[k].addEventListener('click', function () {
+        if (game.answered) return;
+        var o = opts[Number(this.getAttribute('data-i'))];
+        if (o.w === item.w) {
+          game.answered = true;
+          this.classList.add('correct');
+          game.score++;
+          bumpCorrect(item.w);
+          rgFeedback('✅ Correct! ' + item.w + ' = ' + (item.en || item.w), 'ok');
+          updateGameStat();
+          setTimeout(function () {
+            game.answered = false;
+            game.idx = (game.idx + 1) % game.pairsWords.length;
+            rgFeedback('');
+            renderGame();
+          }, 650);
+        } else {
+          this.classList.add('wrong');
+          rgFeedback('❌ Wrong. ' + item.w + ' = ' + (item.en || item.w), 'bad');
+        }
+      });
+    }
+  }
+  function isHanChar(ch) { return /[\u3400-\u9fff\uf900-\ufaff]/.test(ch); }
+  function renderFillSentence(sent, py, word) {
+    var pys = py || [];
+    var wordPos = word ? sent.indexOf(word) : -1;
+    var blankHtml = '<span class="rg-blank">　　</span>';
+    if (!pys.length) {
+      if (wordPos >= 0) return esc(sent.slice(0, wordPos)) + blankHtml + esc(sent.slice(wordPos + word.length));
+      return esc(sent) + ' ' + blankHtml;
+    }
+    var out = '', pi = 0, i = 0;
+    while (i < sent.length) {
+      if (wordPos >= 0 && i === wordPos) {
+        for (var j = 0; j < word.length; j++) if (isHanChar(word[j])) pi++;
+        out += blankHtml;
+        i += word.length;
+        continue;
+      }
+      var ch = sent[i];
+      if (isHanChar(ch)) {
+        var p = pys[pi];
+        var cls = (p && p[1]) ? ' class="tone-' + p[1] + '"' : '';
+        out += '<ruby>' + esc(ch) + '<rt' + cls + '>' + (p && p[0] ? esc(p[0]) : '') + '</rt></ruby>';
+        pi++;
+      } else {
+        out += esc(ch);
+      }
+      i++;
+    }
+    return out;
+  }
+  function renderFillGame(body) {
+    var pool = game.fillWords;
+    if (!pool.length) {
+      body.innerHTML = '<div class="rg-empty">这批单词没有可用的例句</div>';
+      return;
+    }
+    var item = pool[game.idx % pool.length];
+    var others = shuffle(game.words.filter(function (w) { return w.w !== item.w; })).slice(0, 3);
+    var opts = shuffle([item].concat(others));
+    var sentHtml = renderFillSentence(item.s, item.sp, item.w);
+    var html = '<div class="rg-q">✏️ Fill in the blank</div>' +
+      '<div class="rg-fill-sent">' + sentHtml + '</div>' +
+      '<div class="rg-options">';
+    for (var i = 0; i < opts.length; i++) {
+      html += '<button type="button" class="rg-opt" data-i="' + i + '"><b>' + esc(opts[i].w) + '</b><small>' + esc(opts[i].p) + '</small></button>';
+    }
+    html += '</div>';
+    body.innerHTML = html;
+    var btns = body.querySelectorAll('.rg-opt');
+    for (var k = 0; k < btns.length; k++) {
+      btns[k].addEventListener('click', function () {
+        if (game.answered) return;
+        var o = opts[Number(this.getAttribute('data-i'))];
+        if (o.w === item.w) {
+          game.answered = true;
+          this.classList.add('correct');
+          game.score++;
+          bumpCorrect(item.w);
+          rgFeedback('✅ Correct! “' + item.w + '”', 'ok');
+          updateGameStat();
+          setTimeout(function () {
+            game.answered = false;
+            game.idx = (game.idx + 1) % game.fillWords.length;
+            rgFeedback('');
+            renderGame();
+          }, 700);
+        } else {
+          this.classList.add('wrong');
+          rgFeedback('❌ Wrong. Correct: “' + item.w + '”', 'bad');
+        }
+      });
+    }
+  }
+  function ensureMole() {
+    if (!game.mole) {
+      var ordered = priorityWords(game.words);
+      var cells = ordered.slice(0, 6);
+      while (cells.length < 6 && game.words.length) cells.push(game.words[cells.length % game.words.length]);
+      game.mole = { cells: shuffle(cells), target: ordered[0], correct: 0, wrong: 0 };
+    }
+    return game.mole;
+  }
+  function renderWordRuby(word, tokens) {
+    var out = '', pi = 0;
+    for (var i = 0; i < word.length; i++) {
+      var ch = word[i];
+      if (isHanChar(ch)) {
+        var p = tokens && tokens[pi];
+        var cls = (p && p[1]) ? ' class="tone-' + p[1] + '"' : '';
+        out += '<ruby>' + esc(ch) + '<rt' + cls + '>' + (p && p[0] ? esc(p[0]) : '') + '</rt></ruby>';
+        pi++;
+      } else {
+        out += esc(ch);
+      }
+    }
+    return out;
+  }
+  function renderMoleGame(body) {
+    var m = ensureMole();
+    body.innerHTML = '<div class="rg-mole-target">🐹 Find the pinyin for: <strong>' + esc(m.target.en || m.target.w) + '</strong></div>' +
+      '<div class="rg-mole-grid">' + m.cells.map(function (w, i) {
+        return '<div class="rg-mole-cell" data-i="' + i + '"><span class="rg-mole-word">' +
+          renderWordRuby(w.w, w.t) + '</span></div>';
+      }).join('') + '</div>';
+    var cellsEls = body.querySelectorAll('.rg-mole-cell');
+    for (var k = 0; k < cellsEls.length; k++) {
+      cellsEls[k].addEventListener('click', function () {
+        if (this.classList.contains('hit') || this.classList.contains('miss')) return;
+        var w = m.cells[Number(this.getAttribute('data-i'))];
+        if (w.w === m.target.w) {
+          var hitEl = this;
+          hitEl.classList.add('hit');
+          m.correct++;
+          bumpCorrect(m.target.w);
+          rgFeedback('✅ Correct!', 'ok');
+          updateGameStat();
+          setTimeout(function () {
+            hitEl.classList.remove('hit');
+            var avail = m.cells.filter(function (c) { return c.w !== m.target.w; })
+              .sort(function (a, b) { return getCorrect(a.w) - getCorrect(b.w); });
+            m.target = avail.length ? avail[0] : m.cells[0];
+            rgFeedback('');
+            renderMoleGame(body);
+            updateGameStat();
+          }, 350);
+        } else {
+          var missEl = this;
+          missEl.classList.add('miss');
+          m.wrong++;
+          rgFeedback('❌ Wrong', 'bad');
+          updateGameStat();
+          setTimeout(function () { missEl.classList.remove('miss'); }, 400);
+        }
+      });
+    }
+  }
+  function ensureMemory() {
+    if (!game.mem) {
+      var sel = priorityWords(game.words).slice(0, Math.min(4, game.words.length));
+      var deck = [];
+      sel.forEach(function (w) {
+        deck.push({ type: 'pinyin', text: w.p, pair: w.w, flipped: false, matched: false });
+        deck.push({ type: 'english', text: w.en || w.w, pair: w.w, flipped: false, matched: false });
+      });
+      game.mem = { deck: shuffle(deck), open: [], lock: false, matched: 0, total: sel.length };
+    }
+    return game.mem;
+  }
+  function renderMemoryGame(body) {
+    var m = ensureMemory();
+    var html = '<div class="rg-q">🧠 Match pinyin ↔ English</div><div class="rg-mem-grid">';
+    for (var i = 0; i < m.deck.length; i++) {
+      var c = m.deck[i];
+      var open = c.flipped || c.matched;
+      html += '<div class="rg-mem-card' + (c.matched ? ' matched' : (open ? ' open' : '')) + '" data-i="' + i + '">' +
+        (open ? esc(c.text) : '?') + '</div>';
+    }
+    html += '</div><div class="rg-q" style="margin-top:.5rem;">Matched ' + m.matched + ' / ' + m.total +
+      (m.matched === m.total && m.total ? ' 🎉' : '') + '</div>';
+    body.innerHTML = html;
+    var cards = body.querySelectorAll('.rg-mem-card');
+    for (var k = 0; k < cards.length; k++) {
+      cards[k].addEventListener('click', function () {
+        var idx = Number(this.getAttribute('data-i'));
+        var card = m.deck[idx];
+        if (m.lock || card.matched || card.flipped) return;
+        card.flipped = true;
+        m.open.push(idx);
+        renderMemoryGame(body);
+        if (m.open.length === 2) {
+          m.lock = true;
+          var a = m.deck[m.open[0]], b = m.deck[m.open[1]];
+          if (a.pair === b.pair && a !== b) {
+            a.matched = true; b.matched = true;
+            m.matched++;
+            bumpCorrect(a.pair);
+            m.open = []; m.lock = false;
+            if (m.matched === m.total) {
+              game.score++;
+              rgFeedback('🎉 All matched!', 'ok');
+            }
+            updateGameStat();
+            renderMemoryGame(body);
+          } else {
+            setTimeout(function () {
+              a.flipped = false; b.flipped = false;
+              m.open = []; m.lock = false;
+              renderMemoryGame(body);
+            }, 900);
+          }
+        }
+      });
+    }
+  }
+  function initGames(di, words) {
+    game.day = di;
+    game.words = words;
+    game.pairsWords = priorityWords(words);
+    game.fillWords = priorityWords(words.filter(function (w) { return w.s; }));
+    game.idx = 0;
+    game.score = 0;
+    game.answered = false;
+    game.mole = null;
+    game.mem = null;
+    game.wasDone = dayComplete();
+    renderGamesShell();
+    syncCorrectDisplay();
+  }
+  function showDay(di) {
+    var d = days[di];
+    if (!d || !d.total) return;
+    var colsEls = root.querySelectorAll('.mcol');
+    for (var n = 0; n < colsEls.length; n++) {
+      colsEls[n].classList.toggle('selected', Number(colsEls[n].getAttribute('data-day')) === di);
+    }
+    var parts = [];
+    d.items.forEach(function (it) {
+      var b = it.batch;
+      var chips = (b.words || []).map(function (w) {
+        return '<span class="mword" data-w="' + esc(w.w) + '">' + esc(w.w) +
+          '<i>' + esc(w.p) + '</i></span>';
+      }).join('');
+      parts.push('<div class="mdetail-batch">' +
+        '<div class="mdetail-batch-title">《' + esc(b.title) + '》 · 第 ' + it.gap + ' 天复习 · ' +
+        (Number(b.count) || 0) + ' 词</div>' +
+        '<div class="mdetail-words">' + chips + '</div></div>');
+    });
+    detail.innerHTML = '<div class="mdetail-head">📅 ' + esc(fmtDate(d.date)) +
+      (di === 0 ? '（今天）' : '（距今天 ' + di + ' 天）') + ' · 共 ' + d.total + ' 词</div>' +
+      '<div class="day-counter" id="dayCounter"></div>' +
+      parts.join('') + '<div class="review-games" id="reviewGames"></div>';
+    var words = dayWords(d);
+    initGames(di, words);
+    filterVocabRows(words, d.date);
+  }
+  function filterVocabRows(words, date) {
+    var shown = [];
+    words.forEach(function (w) { shown.push(w.w); });
+    var set = {};
+    shown.forEach(function (w) { set[w] = true; });
+    var rows = document.querySelectorAll('.vocab-list .v-row');
+    for (var r = 0; r < rows.length; r++) {
+      var word = rows[r].getAttribute('data-vocab-word');
+      rows[r].hidden = !set[word];
+    }
+    var bar = document.getElementById('vocabFilter');
+    if (!bar) return;
+    bar.hidden = false;
+    bar.innerHTML = '只显示 ' + esc(fmtDate(date)) + ' 的 ' + shown.length +
+      ' 个单词 <button type="button" id="vocabShowAll">显示全部</button>';
+    var btn = bar.querySelector('#vocabShowAll');
+    if (btn) btn.addEventListener('click', clearVocabFilter);
+  }
+  function clearVocabFilter() {
+    var rows = document.querySelectorAll('.vocab-list .v-row');
+    for (var r = 0; r < rows.length; r++) rows[r].hidden = false;
+    var bar = document.getElementById('vocabFilter');
+    if (bar) { bar.hidden = true; bar.innerHTML = ''; }
+  }
+  var clickable = root.querySelectorAll('.mcol.clickable');
+  for (var ci = 0; ci < clickable.length; ci++) {
+    clickable[ci].addEventListener('click', function () {
+      showDay(Number(this.getAttribute('data-day')));
+    });
+  }
+  var cmBar = document.getElementById('countModeBar');
+  if (cmBar) {
+    cmBar.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('button[data-cm]') : null;
+      if (!b) return;
+      countMode = b.getAttribute('data-cm');
+      game.wasDone = dayComplete();
+      syncCorrectDisplay();
+    });
+  }
+  var congratsClose = document.getElementById('congratsClose');
+  if (congratsClose) congratsClose.addEventListener('click', hideCongrats);
+  var congratsOverlay = document.getElementById('congratsPop');
+  if (congratsOverlay) congratsOverlay.addEventListener('click', function (e) {
+    if (e.target === congratsOverlay) hideCongrats();
+  });
+  var vocabHead = document.getElementById('vocabHead');
+  var vocabListEl = document.querySelector('.vocab-list');
+  if (vocabHead && vocabListEl) {
+    vocabHead.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('button[data-col]') : null;
+      if (!b) return;
+      var col = b.getAttribute('data-col');
+      var cls = 'shadow-' + col;
+      var on = !vocabListEl.classList.contains(cls);
+      vocabListEl.classList.toggle(cls, on);
+      if (on) {
+        var rows = vocabListEl.querySelectorAll('.v-row');
+        for (var i = 0; i < rows.length; i++) rows[i].classList.remove('revealed');
+      }
+      var btns = vocabHead.querySelectorAll('button[data-col]');
+      for (var j = 0; j < btns.length; j++) {
+        var isOn = vocabListEl.classList.contains('shadow-' + btns[j].getAttribute('data-col'));
+        btns[j].classList.toggle('active', isOn);
+        btns[j].textContent = (isOn ? '🙈' : '👁') + ' Shadow';
+      }
+    });
+    vocabListEl.addEventListener('click', function (e) {
+      var tick = e.target && e.target.closest ? e.target.closest('.vtick') : null;
+      if (tick) {
+        var host = tick.closest('[data-ticks-word]');
+        if (!host) return;
+        var slot = Number(tick.getAttribute('data-slot'));
+        if (!isFinite(slot)) slot = Array.prototype.indexOf.call(host.querySelectorAll('.vtick'), tick);
+        toggleTickSlot(host.getAttribute('data-ticks-word'), slot);
+        return;
+      }
+      if (!vocabListEl.classList.contains('shadow-word') && !vocabListEl.classList.contains('shadow-defs')) return;
+      if (e.target && e.target.closest && e.target.closest('a, button, .vtick')) return;
+      var sel = window.getSelection && window.getSelection();
+      if (sel && !sel.isCollapsed) return;
+      var row = e.target && e.target.closest ? e.target.closest('.v-row') : null;
+      if (!row || !vocabListEl.contains(row)) return;
+      row.classList.toggle('revealed');
+      if (row.classList.contains('revealed')) tickWord(row.getAttribute('data-vocab-word'));
+    });
+  }
+  syncTicksDisplay();
+  syncCorrectDisplay();
+})();
 """
 
 
@@ -339,6 +1194,30 @@ def build_vocab_page(user_dir):
             )
     if not entries:
         return None, 0
+    batches = []
+    for note in notes:
+        if note["dt"] is None:
+            continue
+        batches.append(
+            {
+                "title": note["title"],
+                "date": note["dt"].strftime("%Y-%m-%d"),
+                "count": len(note["words"]),
+                "words": [
+                    {
+                        "w": w["word"],
+                        "p": w["pinyin"],
+                        "en": "; ".join(
+                            [d["en"] for d in w["defs"] if d.get("en")][:2]
+                        ),
+                        "s": w.get("example", ""),
+                        "sp": w.get("example_py", []),
+                        "t": w.get("py_tokens", []),
+                    }
+                    for w in note["words"]
+                ],
+            }
+        )
     src = index.read_text(encoding="utf-8")
     hm = re.search(r"<h1[^>]*>(.*?)</h1>", src, re.S)
     student = strip_tags(hm.group(1)) if hm else user_dir.name[:1].upper() + user_dir.name[1:]
@@ -355,22 +1234,34 @@ def build_vocab_page(user_dir):
                 f'<a href="./{quote(s["name"])}" title="{title_attr}">{label}</a>'
             )
         rows.append(
-            '      <article class="v-row">\n'
-            "        <div>\n"
+            f'      <article class="v-row" data-vocab-word="{html.escape(e["word"], quote=True)}">\n'
+            '        <div class="v-col-word">\n'
             f'          <div class="v-word">{html.escape(e["word"])}</div>\n'
             f'          <div class="v-pinyin">{e["pinyin_html"]}</div>\n'
             "        </div>\n"
-            f'        <div class="v-defs">{render_defs_html(e["defs"])}</div>\n'
+            f'        <div class="v-defs v-col-defs">{render_defs_html(e["defs"])}\n'
+            f'          <div class="v-src">来源：{"".join(srcs)}</div></div>\n'
             '        <div class="v-meta">\n'
-            f'          <div class="v-count">出现 {e["count"]} 次</div>\n'
-            f'          <div class="v-src">来源：{"".join(srcs)}</div>\n'
+            f'          <div class="v-ticks" data-ticks-word="{html.escape(e["word"], quote=True)}">'
+            + "".join(f'<span class="vtick" data-slot="{k}"></span>' for k in range(6))
+            + '</div>\n'
             "        </div>\n"
             "      </article>\n"
         )
     if rows:
         body_html = '    <div class="vocab-list">\n' + "".join(rows) + "    </div>\n"
+        head_html = (
+            '  <div class="vocab-head" id="vocabHead">\n'
+            '    <div class="vhead-col"><span>汉字 / 拼音</span>'
+            '<button type="button" class="shadow-btn" data-col="word">👁 Shadow</button></div>\n'
+            '    <div class="vhead-col"><span>释义</span>'
+            '<button type="button" class="shadow-btn" data-col="defs">👁 Shadow</button></div>\n'
+            '    <div class="vhead-col vhead-meta"><span>记录</span></div>\n'
+            "  </div>\n"
+        )
     else:
         body_html = '    <div class="empty">还没有带生词表的笔记</div>\n'
+        head_html = ""
     page = (
         "<!DOCTYPE html>\n"
         '<html lang="zh-CN">\n'
@@ -400,8 +1291,28 @@ def build_vocab_page(user_dir):
         f'    <p class="sub">{len(entries)} 个生词 · 来自 {len(notes)} 篇笔记</p>\n'
         '    <a class="back" href="index.html">← 回到学生页面</a>\n'
         "  </header>\n"
-        f"{body_html}"
+        '  <div class="count-mode" id="countModeBar"><span class="cm-label">复习次数显示</span>' +
+        '<button type="button" class="cm-btn active" data-cm="today">今日</button>' +
+        '<button type="button" class="cm-btn" data-cm="all">永久</button></div>\n'
+        '  <section id="memoryChart" class="mchart"></section>\n'
+        '  <div class="vocab-filter" id="vocabFilter" hidden></div>\n'
+        + head_html
+        + f"{body_html}"
         "</div>\n"
+        '<div class="congrats-overlay" id="congratsPop" hidden>\n'
+        '  <div class="congrats-card">\n'
+        '    <div class="congrats-emoji">🎉</div>\n'
+        '    <div class="congrats-title">恭喜你！</div>\n'
+        '    <div class="congrats-text">这批单词全部复习了一次！</div>\n'
+        '    <button type="button" class="congrats-close" id="congratsClose">好的</button>\n'
+        '  </div>\n'
+        '</div>\n'
+        "<script>\n"
+        + MEMORY_JS.replace(
+            "__BATCHES__",
+            json.dumps(batches, ensure_ascii=False).replace("<", "\\u003c"),
+        )
+        + "</script>\n"
         "</body>\n"
         "</html>\n"
     )
