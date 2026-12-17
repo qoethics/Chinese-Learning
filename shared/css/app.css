@@ -3011,3 +3011,52 @@
        hamburger so the button never overlaps the Settings chip. */
     .app-layout > .card h1 { padding-right: 60px; }
   }
+
+  /* Writing studio is available at every viewport width: the launcher always
+     shows, and an open studio stays open (as an overlay on narrow screens). */
+  .studio-open-btn {
+    display: flex;
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 2003;
+    width: 48px;
+    height: 48px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--theme-mid);
+    border-radius: 14px;
+    background: #fff;
+    font-size: 1.45rem;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transition: 0.2s;
+  }
+  .studio-open-btn:hover { transform: translateY(-1px); }
+  body.studio-open .studio-open-btn { display: none; }
+  @media (max-width: 999px) {
+    body.studio-open .studio-panel {
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      bottom: 10px;
+      left: 10px;
+      z-index: 2200;
+      width: auto;
+      height: auto;
+      max-height: none;
+      overflow: visible;
+      padding: 14px 16px;
+      border: 1px solid var(--theme-light);
+      border-radius: 20px;
+      background: #fff;
+      box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.25);
+    }
+    body.studio-open .studio-resizer,
+    body.studio-open #studioMaxBtn,
+    body.studio-open #studioFloatBtn { display: none; }
+    .app-layout > .card h1 { padding-right: 60px; }
+  }

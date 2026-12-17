@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>中文课堂笔记</title>
+<style>
+  @font-face { font-family: 'LatinSans'; src: local('Avenir Next'), local('Avenir'), local('Helvetica Neue'), local('Segoe UI'), local('SF Pro Text'); unicode-range: U+0000-024F, U+1E00-1EFF; }
+  @font-face { font-family: 'LatinSerif'; src: local('Georgia'), local('Palatino'), local('Iowan Old Style'), local('Hoefler Text'), local('Times New Roman'); unicode-range: U+0000-024F, U+1E00-1EFF; }
+  @font-face { font-family: 'KaiChinese'; src: local('Kaiti SC'), local('STKaiti'), local('KaiTi'), local('楷体'), local('AR PL UKai CN'), local('DFKai-SB'), local('TW-Kai'), local('BiauKai'); unicode-range: U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+20000-2FA1F; }
+  :root { --note-han: 1.84rem; --note-py: 1.3em; }
+  body { margin: 0; padding: 0; font-family: 'LatinSans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; color: #3f3d4d; background-color: #fdfbff;
+    background-image: radial-gradient(circle at 6% -4%, #ffe3ee 0%, transparent 42%),
+      radial-gradient(circle at 96% 4%, #e7e1ff 0%, transparent 40%),
+      radial-gradient(circle at 50% 104%, #ddfaf0 0%, transparent 46%);
+    background-attachment: fixed; line-height: 1.9; -webkit-font-smoothing: antialiased; }
+  body.kaiti { font-family: 'LatinSans', 'KaiChinese', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; }
+  body.latin-serif { font-family: 'LatinSerif', 'LatinSans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; }
+  body.kaiti.latin-serif { font-family: 'LatinSerif', 'KaiChinese', 'LatinSans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; }
+  .page { max-width: 720px; margin: 0 auto; padding: 0 22px 48px; font-size: var(--note-han); line-height: 2.2; }
+  .note-hero { text-align: center; padding: 2.8rem 1rem 1.2rem; }
+  .note-hero h1 { margin: 0; font-size: clamp(1.8rem, 6vw, 2.4rem); font-weight: 600; letter-spacing: .14em; text-indent: .14em;
+    background: linear-gradient(100deg, #ef9cb4 0%, #a793e6 48%, #6fc7ab 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+  .note-hero .sub { margin: .55rem 0 0; font-size: .78rem; letter-spacing: .05em; color: #a49dba; }
+  .note-hero .ribbon { display: flex; height: 6px; width: 260px; max-width: 70%; margin: 1.2rem auto 0; border-radius: 99px; overflow: hidden; opacity: .85; }
+  .note-hero .ribbon span { flex: 1; }
+  .note-hero .hero-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 1.2rem; }
+  .note-hero .hero-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; border-radius: 999px;
+    border: 1px solid rgba(160,140,200,.25); background: rgba(255,255,255,.82); color: #5b5672;
+    text-decoration: none; font-size: .85rem; font-weight: 600; box-shadow: 0 8px 18px -12px rgba(120,100,170,.8);
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease; }
+  .note-hero .hero-btn:hover { transform: translateY(-2px); background: #fff; box-shadow: 0 12px 24px -12px rgba(120,100,170,1); }
+  .note-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+  .note-controls button { border: 1px solid #e5def3; background: #fff; color: #5b5672; border-radius: 999px; padding: 4px 12px;
+    font-size: .8rem; line-height: 1.4; cursor: pointer; }
+  .note-controls button:hover { background: #f3eefc; }
+  .note-controls button.active { background: #e9e2fa; border-color: #b9a8e8; color: #4a3f7a; }
+  ruby { ruby-position: over; ruby-align: center; }
+  ruby rt { font-size: var(--note-py); font-weight: 700; line-height: 1.2; padding: 0 1px; }
+  .tone-1 { color: #E53935; } .tone-2 { color: #EF6C00; } .tone-3 { color: #2E7D32; } .tone-4 { color: #1565C0; } .tone-5 { color: #9E9E9E; }
+
+  .rol-menu { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; margin-bottom: 16px; border: 1px solid #e7e2f2; border-radius: 14px; background: #faf8ff; }
+  .rol-main { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rol-menu button { border: 1px solid #ddd6ee; background: #fff; color: #3f3d4d; border-radius: 999px; padding: 4px 12px; font-size: 0.9rem; line-height: 1.4; cursor: pointer; }
+  .rol-menu button:hover { background: #f1edfb; }
+  .rol-menu button.active, .rol-menu button.on { background: #e9e2fa; border-color: #b9a8e8; }
+  .rol-menu button[disabled] { opacity: 0.45; cursor: default; }
+  #rolReadBtn.reading { background: #e9e2fa; border-color: #b9a8e8; }
+  .rol-speed, .rol-repeat { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .rol-label { font-size: 0.85rem; color: #6b6b7a; margin-right: 2px; }
+  .rol-speed .x { font-size: 0.7em; }
+  .line { display: flex; align-items: flex-start; gap: 6px; border-radius: 8px; }
+  .line-play { flex: none; border: none; background: transparent; color: #b3aac9; font-size: 1rem; line-height: 2.2; padding: 0 2px; cursor: pointer; }
+  .line-play:hover { color: #7ea9e0; }
+  .line-text { flex: 1; min-width: 0; white-space: pre-wrap; }
+  .line.reading { background: #fff6e0; }
+  .line.shadowing { background: #eef2ff; }
+  .line-empty { min-height: 1em; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="note-hero">
+    <h1>中文课堂笔记</h1>
+    <p class="sub" id="noteSub">2026年12月16日 18:50 · 今天</p>
+    <div class="ribbon">
+      <span style="background:#ef9cb4"></span>
+      <span style="background:#f2a882"></span>
+      <span style="background:#f7d98a"></span>
+      <span style="background:#8fd8bd"></span>
+      <span style="background:#8fb6e8"></span>
+      <span style="background:#a793e6"></span>
+    </div>
+    <div class="hero-actions">
+      <a class="hero-btn" href="../../index.html">🏠 回到主页</a>
+      <a class="hero-btn" href="index.html">🎒 回到学生页面</a>
+    </div>
+  </header>
+  <div class="note-controls" id="noteControls">
+    <button type="button" data-note="py-down" title="Smaller pinyin">拼−</button>
+    <button type="button" data-note="py-up" title="Larger pinyin">拼+</button>
+    <button type="button" data-note="han-down" title="Smaller characters">字−</button>
+    <button type="button" data-note="han-up" title="Larger characters">字+</button>
+    <button type="button" data-note="kaiti" title="Kai (Chinese font)">楷</button>
+    <button type="button" data-note="serif" title="Serif (English font)">Aa</button>
+  </div>
+  <div class="rol-menu">
+    <div class="rol-main">
+      <button type="button" id="rolReadBtn">🔊 Read</button>
+      <button type="button" id="rolPauseBtn" disabled>⏸ Pause</button>
+      <button type="button" id="rolLoopBtn">🔁 Loop</button>
+      <button type="button" id="rolShadowBtn">🫧 Shadow</button>
+    </div>
+    <div class="rol-speed">
+      <span class="rol-label">🐢 Speed</span>
+      <button type="button" data-rate="1">1<span class="x">x</span></button>
+      <button type="button" data-rate="0.75">0.75<span class="x">x</span></button>
+      <button type="button" data-rate="0.5">0.5<span class="x">x</span></button>
+      <button type="button" data-rate="0.25">0.25<span class="x">x</span></button>
+      <button type="button" data-rate="0.1">0.1<span class="x">x</span></button>
+    </div>
+    <div class="rol-repeat">
+      <span class="rol-label">🔁 Repeat</span>
+      <button type="button" data-r="1">1x</button>
+      <button type="button" data-r="2">2x</button>
+      <button type="button" data-r="3">3x</button>
+      <button type="button" data-r="4">4x</button>
+      <button type="button" data-r="5">5x</button>
+    </div>
+  </div>
+  <div class="line" data-text="晒黑"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>晒<rt class="tone-4">shài</rt></ruby><ruby>黑<rt class="tone-1">hēi</rt></ruby></span></div>
+<div class="line" data-text="晒太阳"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>晒<rt class="tone-4">shài</rt></ruby><ruby>太<rt class="tone-4">tài</rt></ruby><ruby>阳<rt class="tone-2">yáng</rt></ruby></span></div>
+<div class="line" data-text="下载⏬ 笔记"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>下<rt class="tone-4">xià</rt></ruby><ruby>载<rt class="tone-4">zài</rt></ruby>⏬ <ruby>笔<rt class="tone-3">bǐ</rt></ruby><ruby>记<rt class="tone-4">jì</rt></ruby></span></div>
+<div class="line" data-text="墨水ink "><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>墨<rt class="tone-4">mò</rt></ruby><ruby>水<rt class="tone-3">shuǐ</rt></ruby>ink </span></div>
+<div class="line" data-text="笔芯core"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>笔<rt class="tone-3">bǐ</rt></ruby><ruby>芯<rt class="tone-1">xīn</rt></ruby>core</span></div>
+<div class="line" data-text="笔墨水出来了？"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>笔<rt class="tone-3">bǐ</rt></ruby><ruby>墨<rt class="tone-4">mò</rt></ruby><ruby>水<rt class="tone-3">shuǐ</rt></ruby><ruby>出<rt class="tone-1">chū</rt></ruby><ruby>来<rt class="tone-2">lái</rt></ruby><ruby>了<rt class="tone-5">le</rt></ruby>？</span></div>
+<div class="line" data-text="希望你能把它洗掉！"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>希<rt class="tone-1">xī</rt></ruby><ruby>望<rt class="tone-4">wàng</rt></ruby><ruby>你<rt class="tone-3">nǐ</rt></ruby><ruby>能<rt class="tone-2">néng</rt></ruby><ruby>把<rt class="tone-3">bǎ</rt></ruby><ruby>它<rt class="tone-1">tā</rt></ruby><ruby>洗<rt class="tone-3">xǐ</rt></ruby><ruby>掉<rt class="tone-4">diào</rt></ruby>！</span></div>
+<div class="line" data-text="跟我有什么关系？跟你有什么关系？"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>跟<rt class="tone-1">gēn</rt></ruby><ruby>我<rt class="tone-3">wǒ</rt></ruby><ruby>有<rt class="tone-3">yǒu</rt></ruby><ruby>什<rt class="tone-2">shén</rt></ruby><ruby>么<rt class="tone-5">me</rt></ruby><ruby>关<rt class="tone-1">guān</rt></ruby><ruby>系<rt class="tone-4">xì</rt></ruby>？<ruby>跟<rt class="tone-1">gēn</rt></ruby><ruby>你<rt class="tone-3">nǐ</rt></ruby><ruby>有<rt class="tone-3">yǒu</rt></ruby><ruby>什<rt class="tone-2">shén</rt></ruby><ruby>么<rt class="tone-5">me</rt></ruby><ruby>关<rt class="tone-1">guān</rt></ruby><ruby>系<rt class="tone-4">xì</rt></ruby>？</span></div>
+<div class="line" data-text="很久以前大熊猫吃肉"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>很<rt class="tone-3">hěn</rt></ruby><ruby>久<rt class="tone-3">jiǔ</rt></ruby><ruby>以<rt class="tone-3">yǐ</rt></ruby><ruby>前<rt class="tone-2">qián</rt></ruby><ruby>大<rt class="tone-4">dà</rt></ruby><ruby>熊<rt class="tone-2">xióng</rt></ruby><ruby>猫<rt class="tone-1">māo</rt></ruby><ruby>吃<rt class="tone-1">chī</rt></ruby><ruby>肉<rt class="tone-4">ròu</rt></ruby></span></div>
+<div class="line" data-text="不需要打猎更容易吃到竹子"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>不<rt class="tone-4">bù</rt></ruby><ruby>需<rt class="tone-1">xū</rt></ruby><ruby>要<rt class="tone-4">yào</rt></ruby><ruby>打<rt class="tone-3">dǎ</rt></ruby><ruby>猎<rt class="tone-4">liè</rt></ruby><ruby>更<rt class="tone-4">gèng</rt></ruby><ruby>容<rt class="tone-2">róng</rt></ruby><ruby>易<rt class="tone-4">yì</rt></ruby><ruby>吃<rt class="tone-1">chī</rt></ruby><ruby>到<rt class="tone-4">dào</rt></ruby><ruby>竹<rt class="tone-2">zhú</rt></ruby><ruby>子<rt class="tone-5">zi</rt></ruby></span></div>
+<div class="line" data-text="出生"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>出<rt class="tone-1">chū</rt></ruby><ruby>生<rt class="tone-1">shēng</rt></ruby></span></div>
+<div class="line" data-text="上次"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>上<rt class="tone-4">shàng</rt></ruby><ruby>次<rt class="tone-4">cì</rt></ruby></span></div>
+<div class="line" data-text="关于你的狗Bailey，上次我们聊了很多。"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>关<rt class="tone-1">guān</rt></ruby><ruby>于<rt class="tone-2">yú</rt></ruby><ruby>你<rt class="tone-3">nǐ</rt></ruby><ruby>的<rt class="tone-5">de</rt></ruby><ruby>狗<rt class="tone-3">gǒu</rt></ruby>Bailey，<ruby>上<rt class="tone-4">shàng</rt></ruby><ruby>次<rt class="tone-4">cì</rt></ruby><ruby>我<rt class="tone-3">wǒ</rt></ruby><ruby>们<rt class="tone-5">men</rt></ruby><ruby>聊<rt class="tone-2">liáo</rt></ruby><ruby>了<rt class="tone-5">le</rt></ruby><ruby>很<rt class="tone-3">hěn</rt></ruby><ruby>多<rt class="tone-1">duō</rt></ruby>。</span></div>
+<div class="line" data-text="关于某某信息，"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>关<rt class="tone-1">guān</rt></ruby><ruby>于<rt class="tone-2">yú</rt></ruby><ruby>某<rt class="tone-3">mǒu</rt></ruby><ruby>某<rt class="tone-3">mǒu</rt></ruby><ruby>信<rt class="tone-4">xìn</rt></ruby><ruby>息<rt class="tone-1">xī</rt></ruby>，</span></div>
+<div class="line line-empty"></div>
+<div class="line" data-text="教育："><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>教<rt class="tone-4">jiào</rt></ruby><ruby>育<rt class="tone-4">yù</rt></ruby>：</span></div>
+<div class="line" data-text="1. 计算机专业的"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text">1. <ruby>计<rt class="tone-4">jì</rt></ruby><ruby>算<rt class="tone-4">suàn</rt></ruby><ruby>机<rt class="tone-1">jī</rt></ruby><ruby>专<rt class="tone-1">zhuān</rt></ruby><ruby>业<rt class="tone-4">yè</rt></ruby><ruby>的<rt class="tone-5">de</rt></ruby></span></div>
+<div class="line" data-text="心理学专业"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>心<rt class="tone-1">xīn</rt></ruby><ruby>理<rt class="tone-3">lǐ</rt></ruby><ruby>学<rt class="tone-2">xué</rt></ruby><ruby>专<rt class="tone-1">zhuān</rt></ruby><ruby>业<rt class="tone-4">yè</rt></ruby></span></div>
+<div class="line" data-text="我朋友是数学专业毕业的。"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>我<rt class="tone-3">wǒ</rt></ruby><ruby>朋<rt class="tone-2">péng</rt></ruby><ruby>友<rt class="tone-3">yǒu</rt></ruby><ruby>是<rt class="tone-4">shì</rt></ruby><ruby>数<rt class="tone-4">shù</rt></ruby><ruby>学<rt class="tone-2">xué</rt></ruby><ruby>专<rt class="tone-1">zhuān</rt></ruby><ruby>业<rt class="tone-4">yè</rt></ruby><ruby>毕<rt class="tone-4">bì</rt></ruby><ruby>业<rt class="tone-4">yè</rt></ruby><ruby>的<rt class="tone-5">de</rt></ruby>。</span></div>
+<div class="line" data-text="我朋友读的是历史专业。"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>我<rt class="tone-3">wǒ</rt></ruby><ruby>朋<rt class="tone-2">péng</rt></ruby><ruby>友<rt class="tone-3">yǒu</rt></ruby><ruby>读<rt class="tone-2">dú</rt></ruby><ruby>的<rt class="tone-5">de</rt></ruby><ruby>是<rt class="tone-4">shì</rt></ruby><ruby>历<rt class="tone-4">lì</rt></ruby><ruby>史<rt class="tone-3">shǐ</rt></ruby><ruby>专<rt class="tone-1">zhuān</rt></ruby><ruby>业<rt class="tone-4">yè</rt></ruby>。</span></div>
+<div class="line" data-text="读空乘专业。"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>读<rt class="tone-2">dú</rt></ruby><ruby>空<rt class="tone-1">kōng</rt></ruby><ruby>乘<rt class="tone-2">chéng</rt></ruby><ruby>专<rt class="tone-1">zhuān</rt></ruby><ruby>业<rt class="tone-4">yè</rt></ruby>。</span></div>
+<div class="line" data-text="在学校学的是汽修专业。"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>在<rt class="tone-4">zài</rt></ruby><ruby>学<rt class="tone-2">xué</rt></ruby><ruby>校<rt class="tone-4">xiào</rt></ruby><ruby>学<rt class="tone-2">xué</rt></ruby><ruby>的<rt class="tone-5">de</rt></ruby><ruby>是<rt class="tone-4">shì</rt></ruby><ruby>汽<rt class="tone-4">qì</rt></ruby><ruby>修<rt class="tone-1">xiū</rt></ruby><ruby>专<rt class="tone-1">zhuān</rt></ruby><ruby>业<rt class="tone-4">yè</rt></ruby>。</span></div>
+<div class="line" data-text="人类学。anthropology"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>人<rt class="tone-2">rén</rt></ruby><ruby>类<rt class="tone-4">lèi</rt></ruby><ruby>学<rt class="tone-2">xué</rt></ruby>。anthropology</span></div>
+<div class="line" data-text="解决问题✅  解决车❌"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>解<rt class="tone-3">jiě</rt></ruby><ruby>决<rt class="tone-2">jué</rt></ruby><ruby>问<rt class="tone-4">wèn</rt></ruby><ruby>题<rt class="tone-2">tí</rt></ruby>✅  <ruby>解<rt class="tone-3">jiě</rt></ruby><ruby>决<rt class="tone-2">jué</rt></ruby><ruby>车<rt class="tone-1">chē</rt></ruby>❌</span></div>
+<div class="line" data-text="解决了什么问题"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>解<rt class="tone-3">jiě</rt></ruby><ruby>决<rt class="tone-2">jué</rt></ruby><ruby>了<rt class="tone-5">le</rt></ruby><ruby>什<rt class="tone-2">shén</rt></ruby><ruby>么<rt class="tone-5">me</rt></ruby><ruby>问<rt class="tone-4">wèn</rt></ruby><ruby>题<rt class="tone-2">tí</rt></ruby></span></div>
+<div class="line" data-text="解决方案✅ solution plan"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>解<rt class="tone-3">jiě</rt></ruby><ruby>决<rt class="tone-2">jué</rt></ruby><ruby>方<rt class="tone-1">fāng</rt></ruby><ruby>案<rt class="tone-4">àn</rt></ruby>✅ solution plan</span></div>
+<div class="line" data-text="地理专业"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>地<rt class="tone-4">dì</rt></ruby><ruby>理<rt class="tone-3">lǐ</rt></ruby><ruby>专<rt class="tone-1">zhuān</rt></ruby><ruby>业<rt class="tone-4">yè</rt></ruby></span></div>
+<div class="line" data-text="读了教育"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>读<rt class="tone-2">dú</rt></ruby><ruby>了<rt class="tone-5">le</rt></ruby><ruby>教<rt class="tone-4">jiào</rt></ruby><ruby>育<rt class="tone-4">yù</rt></ruby></span></div>
+<div class="line" data-text="关于你回复邮件的事情。"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>关<rt class="tone-1">guān</rt></ruby><ruby>于<rt class="tone-2">yú</rt></ruby><ruby>你<rt class="tone-3">nǐ</rt></ruby><ruby>回<rt class="tone-2">huí</rt></ruby><ruby>复<rt class="tone-4">fù</rt></ruby><ruby>邮<rt class="tone-2">yóu</rt></ruby><ruby>件<rt class="tone-4">jiàn</rt></ruby><ruby>的<rt class="tone-5">de</rt></ruby><ruby>事<rt class="tone-4">shì</rt></ruby><ruby>情<rt class="tone-2">qíng</rt></ruby>。</span></div>
+<div class="line" data-text="降温lower temp"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>降<rt class="tone-4">jiàng</rt></ruby><ruby>温<rt class="tone-1">wēn</rt></ruby>lower temp</span></div>
+<div class="line" data-text="真✅ jin❌"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>真<rt class="tone-1">zhēn</rt></ruby>✅ jin❌</span></div>
+<div class="line" data-text="郊外suburbs"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>郊<rt class="tone-1">jiāo</rt></ruby><ruby>外<rt class="tone-4">wài</rt></ruby>suburbs</span></div>
+<div class="line" data-text="你可以给熊猫拍很多照片"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>你<rt class="tone-3">nǐ</rt></ruby><ruby>可<rt class="tone-3">kě</rt></ruby><ruby>以<rt class="tone-3">yǐ</rt></ruby><ruby>给<rt class="tone-3">gěi</rt></ruby><ruby>熊<rt class="tone-2">xióng</rt></ruby><ruby>猫<rt class="tone-1">māo</rt></ruby><ruby>拍<rt class="tone-1">pāi</rt></ruby><ruby>很<rt class="tone-3">hěn</rt></ruby><ruby>多<rt class="tone-1">duō</rt></ruby><ruby>照<rt class="tone-4">zhào</rt></ruby><ruby>片<rt class="tone-4">piàn</rt></ruby></span></div>
+<div class="line" data-text="烂messed up  vs. 懒lazy"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>烂<rt class="tone-4">làn</rt></ruby>messed up  vs. <ruby>懒<rt class="tone-3">lǎn</rt></ruby>lazy</span></div>
+<div class="line" data-text="rotting 腐烂；人很烂bad character"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text">rotting <ruby>腐<rt class="tone-3">fǔ</rt></ruby><ruby>烂<rt class="tone-4">làn</rt></ruby>；<ruby>人<rt class="tone-2">rén</rt></ruby><ruby>很<rt class="tone-3">hěn</rt></ruby><ruby>烂<rt class="tone-4">làn</rt></ruby>bad character</span></div>
+<div class="line" data-text="差bad quality + 坏= 烂"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>差<rt class="tone-4">chà</rt></ruby>bad quality + <ruby>坏<rt class="tone-4">huài</rt></ruby>= <ruby>烂<rt class="tone-4">làn</rt></ruby></span></div>
+<div class="line" data-text="看不起disrespect / contempt"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>看<rt class="tone-4">kàn</rt></ruby><ruby>不<rt class="tone-4">bù</rt></ruby><ruby>起<rt class="tone-3">qǐ</rt></ruby>disrespect / contempt</span></div>
+<div class="line" data-text="巴厘岛vs. 巴黎"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>巴<rt class="tone-1">bā</rt></ruby><ruby>厘<rt class="tone-2">lí</rt></ruby><ruby>岛<rt class="tone-3">dǎo</rt></ruby>vs. <ruby>巴<rt class="tone-1">bā</rt></ruby><ruby>黎<rt class="tone-2">lí</rt></ruby></span></div>
+</div>
+<script>
+/* Read out loud menu — reads the lines above aloud, with the same
+   controls as the app: Read / Pause / Loop / Shadow / Speed / Repeat. */
+const readOutLoudMenu = (function () {
+  var RATES = [1, 0.75, 0.5, 0.25, 0.1];
+  var rate = 0.5;
+  var shadowFactor = 1.25;
+  var repeat = 1;
+  var loop = false;
+  var shadow = false;
+  var active = false, paused = false, speaking = false;
+  var index = 0, itemRep = 0, gen = 0;
+  var timer = null, watchdog = null, speakTimer = null;
+  var lines = [];
+  var readBtn = document.getElementById('rolReadBtn');
+  var pauseBtn = document.getElementById('rolPauseBtn');
+  var loopBtn = document.getElementById('rolLoopBtn');
+  var shadowBtn = document.getElementById('rolShadowBtn');
+
+  function collect(){
+    lines = [];
+    var els = document.querySelectorAll('.line[data-text]');
+    for (var i = 0; i < els.length; i++){
+      var t = els[i].getAttribute('data-text') || '';
+      if (t.trim()) lines.push({ el: els[i], text: t });
+    }
+  }
+  function clearTimers(){
+    if (timer){ clearTimeout(timer); timer = null; }
+    if (watchdog){ clearTimeout(watchdog); watchdog = null; }
+    if (speakTimer){ clearTimeout(speakTimer); speakTimer = null; }
+  }
+  function speak(text, cb){
+    if (!('speechSynthesis' in window)){ if (cb) cb(); return; }
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+    speakTimer = setTimeout(function(){
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-CN'; u.rate = rate; u.pitch = 1;
+      var finished = false;
+      var finish = function(){ if (finished) return; finished = true; if (cb) cb(); };
+      u.onend = finish; u.onerror = finish;
+      window.speechSynthesis.speak(u);
+    }, 120);
+  }
+  function clearMarks(){
+    var marked = document.querySelectorAll('.line.reading, .line.shadowing');
+    for (var i = 0; i < marked.length; i++) marked[i].classList.remove('reading', 'shadowing');
+  }
+  function mark(i, isShadow){
+    clearMarks();
+    if (lines[i]) lines[i].el.classList.add(isShadow ? 'shadowing' : 'reading');
+  }
+  function updateButtons(){
+    var playing = active && !paused;
+    readBtn.textContent = playing ? '🔊 Reading…' : (active ? '▶ Resume' : '🔊 Read');
+    readBtn.classList.toggle('reading', active);
+    pauseBtn.disabled = !playing;
+  }
+  function stop(){
+    active = false; paused = false; speaking = false; itemRep = 0; gen++;
+    clearTimers();
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+    clearMarks();
+    updateButtons();
+  }
+  function pause(){
+    if (!active || paused) return;
+    paused = true; speaking = false; gen++;
+    clearTimers();
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+    updateButtons();
+  }
+  function resume(){
+    if (!active || !paused) return;
+    paused = false; gen++;
+    updateButtons();
+    next();
+  }
+  function next(){
+    if (!active || paused) return;
+    if (index >= lines.length){
+      if (!loop){ stop(); return; }
+      index = 0; itemRep = 0; gen++;
+      updateButtons();
+      next();
+      return;
+    }
+    var line = lines[index];
+    var g = gen;
+    var alive = function(){ return active && !paused && g === gen; };
+    var step = function(){
+      if (!alive()) return;
+      mark(index, false);
+      var startedAt = 0, finished = false;
+      var done = function(){
+        if (finished || !alive()) return;
+        finished = true; speaking = false;
+        if (watchdog){ clearTimeout(watchdog); watchdog = null; }
+        var gap = shadow
+          ? Math.max(400, (Date.now() - startedAt) * shadowFactor)
+          : (itemRep + 1 < repeat ? 700 : 1000);
+        if (shadow) mark(index, true);
+        itemRep++;
+        if (itemRep < repeat){ timer = setTimeout(step, gap); }
+        else { index++; itemRep = 0; timer = setTimeout(next, shadow ? gap : 1000); }
+      };
+      watchdog = setTimeout(done, Math.max(1500, line.text.length * 250 / rate) + 400);
+      startedAt = Date.now();
+      speaking = true;
+      speak(line.text, done);
+    };
+    step();
+  }
+  function start(from){
+    if (active && !paused) return;
+    collect();
+    if (!lines.length) return;
+    if (typeof from === 'number' && from >= 0 && from < lines.length){ index = from; itemRep = 0; }
+    else if (!active){ index = 0; itemRep = 0; }
+    active = true; paused = false; gen++;
+    updateButtons();
+    next();
+  }
+  function setRate(r){
+    rate = r;
+    var btns = document.querySelectorAll('.rol-speed [data-rate]');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', parseFloat(btns[i].getAttribute('data-rate')) === r);
+    if (!active) return;
+    gen++; clearTimers();
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+    paused = false; updateButtons(); next();
+  }
+  function setRepeat(r){
+    repeat = r; itemRep = 0;
+    var btns = document.querySelectorAll('.rol-repeat [data-r]');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', parseInt(btns[i].getAttribute('data-r'), 10) === r);
+    if (!active) return;
+    gen++; clearTimers();
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+    paused = false; updateButtons(); next();
+  }
+
+  collect();
+  readBtn.addEventListener('click', function(){
+    if (active && !paused) return;
+    if (active && paused) resume(); else start();
+  });
+  pauseBtn.addEventListener('click', pause);
+  loopBtn.addEventListener('click', function(){
+    loop = !loop;
+    loopBtn.classList.toggle('on', loop);
+  });
+  shadowBtn.addEventListener('click', function(){
+    shadow = !shadow;
+    shadowBtn.classList.toggle('on', shadow);
+    if (active){ gen++; clearTimers(); try { window.speechSynthesis.cancel(); } catch (e) {} paused = false; updateButtons(); next(); }
+  });
+  var speedBtns = document.querySelectorAll('.rol-speed [data-rate]');
+  for (var i = 0; i < speedBtns.length; i++){
+    speedBtns[i].addEventListener('click', function(){ setRate(parseFloat(this.getAttribute('data-rate'))); });
+  }
+  var repeatBtns = document.querySelectorAll('.rol-repeat [data-r]');
+  for (var i = 0; i < repeatBtns.length; i++){
+    repeatBtns[i].addEventListener('click', function(){ setRepeat(parseInt(this.getAttribute('data-r'), 10)); });
+  }
+  var playBtns = document.querySelectorAll('.line-play');
+  for (var i = 0; i < playBtns.length; i++){
+    playBtns[i].addEventListener('click', function(){
+      var line = this.closest('.line');
+      var t = line ? (line.getAttribute('data-text') || '') : '';
+      if (!t.trim()) return;
+      stop();
+      speak(t);
+    });
+  }
+  setRate(RATES.indexOf(rate) >= 0 ? rate : 1);
+  setRepeat(1);
+  updateButtons();
+})();
+/* Note subtitle: download time + days elapsed */
+(function () {
+  var el = document.getElementById('noteSub');
+  if (!el) return;
+  var ts = 1797418212570;
+  var dateStr = '2026年12月16日 18:50';
+  var days = Math.floor((Date.now() - ts) / 86400000);
+  el.textContent = dateStr + ' · ' + (days <= 0 ? '今天' : days + ' 天前');
+})();
+/* Font controls: pinyin / hanzi size + Kai / Serif toggles */
+(function () {
+  var root = document.documentElement;
+  var pySize = 1.3;
+  var hanScale = 1.6;
+  function setPy(v){ pySize = Math.min(1.3, Math.max(0.28, Math.round(v * 100) / 100)); root.style.setProperty('--note-py', pySize + 'em'); }
+  function setHan(v){ hanScale = Math.min(1.6, Math.max(0.8, Math.round(v * 100) / 100)); root.style.setProperty('--note-han', (1.15 * hanScale).toFixed(2) + 'rem'); }
+  function syncToggles(){
+    var k = document.querySelector('[data-note="kaiti"]');
+    var s = document.querySelector('[data-note="serif"]');
+    if (k) k.classList.toggle('active', document.body.classList.contains('kaiti'));
+    if (s) s.classList.toggle('active', document.body.classList.contains('latin-serif'));
+  }
+  var bar = document.getElementById('noteControls');
+  if (bar) bar.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-note]');
+    if (!b) return;
+    var act = b.getAttribute('data-note');
+    if (act === 'py-up') setPy(pySize + 0.04);
+    else if (act === 'py-down') setPy(pySize - 0.04);
+    else if (act === 'han-up') setHan(hanScale + 0.1);
+    else if (act === 'han-down') setHan(hanScale - 0.1);
+    else if (act === 'kaiti'){ document.body.classList.toggle('kaiti'); syncToggles(); }
+    else if (act === 'serif'){ document.body.classList.toggle('latin-serif'); syncToggles(); }
+  });
+  syncToggles();
+})();
+</script>
+</body>
+</html>
