@@ -590,15 +590,24 @@
   let speakTimeout = null;
   let speakRate = loadReadRate();  // spoken speed; the shared read toolbar's 0.5x–1x slow presets drive this
   let lastSpokenText = '';
+  // TTS only speaks Chinese: drop Latin/English text, keep hanzi and punctuation.
+  function chineseOnlyForSpeech(text){
+    return String(text || '')
+      .replace(/[^\u3400-\u9fff\uf900-\ufaff，。！？、；：,.!?;:"'“”‘’（）()《》〈〉…—·\s]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
   function speak(text, cb, rate){
     lastSpokenText = text;
+    const spoken = chineseOnlyForSpeech(text);
+    if (!spoken){ if (cb) cb(); return; }
     if (muted){ if (cb) cb(); return; }
     if (!window.speechSynthesis){ if (cb) cb(); return; }
     window.speechSynthesis.cancel();
     if (speakTimeout) clearTimeout(speakTimeout);
     speakTimeout = setTimeout(()=>{
       if (muted){ if (cb) cb(); return; }
-      const u = new SpeechSynthesisUtterance(text);
+      const u = new SpeechSynthesisUtterance(spoken);
       u.lang='zh-CN'; u.rate=rate || speakRate; u.pitch=1;
       u.onend=()=>{ if(cb) cb(); };
       u.onerror=()=>{ if(cb) cb(); };
@@ -5266,6 +5275,7 @@
     const FLOAT_KEY = 'hsk.studio.float.v1';
     const HAN_KEY = 'hsk.studio.hansize.v1';
     const STUDENT_KEY = 'hsk.studio.student.v1';
+    const VOCAB_KEY = 'hsk.studio.vocab.v1';
     let showPinyin = true;
     let pySize = parseFloat(readStore(PY_SIZE_KEY)) || 0.46;
     let hanScale = parseFloat(readStore(HAN_KEY)) || 1;
@@ -5274,14 +5284,152 @@
     function readStore(key){ try { return localStorage.getItem(key); } catch (e){ return null; } }
     function writeStore(key, val){ try { localStorage.setItem(key, val); } catch (e){ /* private mode */ } }
 
+    let vocab = [];
+    try {
+      const raw = readStore(VOCAB_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(arr)) vocab = [...new Set(arr.map(w => String(w || '').trim()).filter(Boolean))];
+    } catch (e){ vocab = []; }
+    function saveVocab(){ writeStore(VOCAB_KEY, JSON.stringify(vocab)); }
+
     const HAN = /[\u3400-\u9fff\uf900-\ufaff]/;
     let lastText = '';
+
+    // Per-occurrence pinyin overrides (for polyphonic characters), keyed by
+    // absolute offset in the note text. Offsets shift when the text is edited.
+    const PY_OVERRIDE_KEY = 'hsk.studio.pinyin.v1';
+    let pinyinOverrides = [];
+    try {
+      const raw = readStore(PY_OVERRIDE_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(arr)){
+        pinyinOverrides = arr.filter(o => o && Number.isInteger(o.pos) && typeof o.char === 'string' && typeof o.py === 'string');
+      }
+    } catch (e){ pinyinOverrides = []; }
+    let overridesInitialized = false;
+    function savePinyinOverrides(){ writeStore(PY_OVERRIDE_KEY, JSON.stringify(pinyinOverrides)); }
+    function overrideAt(pos, ch){
+      for (const o of pinyinOverrides){
+        if (o.pos === pos && o.char === ch) return o.py;
+      }
+      return '';
+    }
+    function readingAt(pos, ch){
+      const ov = overrideAt(pos, ch);
+      if (ov) return ov;
+      const text = lastText || '';
+      let start = 0;
+      for (const line of text.split('\n')){
+        if (pos >= start && pos <= start + line.length){
+          const arr = perCharPinyin(line);
+          const py = arr && arr[pos - start];
+          if (py) return py;
+          break;
+        }
+        start += line.length + 1;
+      }
+      return (perCharPinyin(ch) || [''])[0] || '';
+    }
+    function shiftPinyinOverrides(oldText, newText){
+      if (!pinyinOverrides.length || oldText === newText) return;
+      let p = 0;
+      const maxP = Math.min(oldText.length, newText.length);
+      while (p < maxP && oldText[p] === newText[p]) p++;
+      let s = 0;
+      while (s < oldText.length - p && s < newText.length - p &&
+             oldText[oldText.length - 1 - s] === newText[newText.length - 1 - s]) s++;
+      const oldEnd = oldText.length - s;
+      const delta = newText.length - oldText.length;
+      let changed = false;
+      const next = [];
+      for (const o of pinyinOverrides){
+        if (o.pos < p) next.push(o);
+        else if (o.pos >= oldEnd) next.push(delta ? { ...o, pos: o.pos + delta } : o);
+        else changed = true;
+      }
+      if (next.length !== pinyinOverrides.length) changed = true;
+      pinyinOverrides = next;
+      if (changed) savePinyinOverrides();
+    }
+    function polyphonicReadings(ch){
+      if (!PINYIN_PRO || !HAN.test(ch)) return [];
+      try {
+        const res = PINYIN_PRO.pinyin(ch, { multiple: true });
+        return [...new Set(String(res || '').trim().split(/\s+/).filter(Boolean))];
+      } catch (e){ return []; }
+    }
+    const polyCache = new Map();
+    function isPolyphonic(ch){
+      if (polyCache.has(ch)) return polyCache.get(ch);
+      const yes = polyphonicReadings(ch).length > 1;
+      polyCache.set(ch, yes);
+      return yes;
+    }
+
+    // Marks characters covered by a vocabulary word (longest match first, no
+    // overlapping runs) so they can be highlighted throughout the note.
+    function vocabMask(chars){
+      const mask = new Array(chars.length).fill(false);
+      const starts = new Map();
+      if (!vocab.length) return { mask, starts };
+      const words = vocab.map(w => ({ w, chars: Array.from(w) })).filter(x => x.chars.length).sort((a, b) => b.chars.length - a.chars.length);
+      for (let i = 0; i < chars.length; ){
+        let hit = 0, hitWord = '';
+        for (const w of words){
+          const wc = w.chars;
+          if (i + wc.length > chars.length) continue;
+          let ok = true;
+          for (let j = 0; j < wc.length; j++){
+            if (chars[i + j] !== wc[j]){ ok = false; break; }
+          }
+          if (ok){ hit = wc.length; hitWord = w.w; break; }
+        }
+        if (hit){ starts.set(i, { word: hitWord, end: i + hit }); for (let j = 0; j < hit; j++) mask[i + j] = true; i += hit; }
+        else i++;
+      }
+      return { mask, starts };
+    }
 
     // The editor is a contenteditable block. Each hanzi is wrapped in a span
     // whose pinyin is painted by a ::before pseudo-element: pinyin is therefore
     // not a DOM text node, so caret/selection maths stay plain text, and hanzi
     // can get extra letter-spacing while Latin runs keep normal spacing.
-    function annotateLine(line){
+    function inMdRange(pos, ranges){
+      if (!ranges || !ranges.length) return false;
+      for (const r of ranges){
+        if (pos >= r[0] && pos < r[1]) return true;
+      }
+      return false;
+    }
+    function parseMdLine(line){
+      const md = { cls: '', marks: [], bold: [] };
+      if (!line) return md;
+      let m;
+      if ((m = line.match(/^(#{1,6})(\s*)(.*)$/)) && m[3].trim()){
+        md.cls = 'md-h' + m[1].length;
+        const prefixLen = m[1].length + m[2].length;
+        if (prefixLen) md.marks.push([0, prefixLen]);
+      } else if ((m = line.match(/^(\s*)(>\s?)(.*)$/)) && m[3].trim()){
+        md.cls = 'md-quote';
+        md.marks.push([0, m[1].length + m[2].length]);
+      } else if (/^(\s*)([-*+]|\d+[.)])\s+\S/.test(line)){
+        md.cls = /^\s*\d/.test(line) ? 'md-list md-ol' : 'md-list md-ul';
+      }
+      const re = /(\*\*|__)(.+?)\1/g;
+      let b;
+      while ((b = re.exec(line))){
+        const start = b.index;
+        const midStart = start + b[1].length;
+        const end = start + b[0].length;
+        const midEnd = end - b[1].length;
+        if (midStart < midEnd){
+          md.bold.push([midStart, midEnd]);
+          md.marks.push([start, midStart], [midEnd, end]);
+        }
+      }
+      return md;
+    }
+    function annotateLine(line, plain, lineStart, md){
       // Split by code point so an emoji (a surrogate pair in UTF-16) counts as
       // one cell; pinyin-pro also returns one item per code point.
       const chars = Array.from(line);
@@ -5291,21 +5439,53 @@
         if (Array.isArray(arr) && arr.length === chars.length) pys = arr;
       } catch (e){ /* fall through to per-char */ }
       if (!pys) pys = chars.map(ch => (perCharPinyin(ch) || [''])[0] || '');
+      const vm = plain ? null : vocabMask(chars);
+      const applyOverride = !plain && typeof lineStart === 'number';
       let out = '';
+      let hitEnd = -1;
+      let abs = lineStart || 0;
+      let linePos = 0;
       for (let k = 0; k < chars.length; k++){
         const ch = chars[k];
-        if (!HAN.test(ch)){ out += escapeHtml(ch); continue; }
-        const py = pys[k] || '';
-        out += py
-          ? `<span class="py-ch py-tone-${toneOf(py)}" data-py="${escapeHtml(py)}">${escapeHtml(ch)}</span>`
-          : escapeHtml(ch);
+        const hit = vm ? vm.starts.get(k) : null;
+        if (hit){
+          const w = String(hit.word).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+          out += `<span class="studio-vocab-hit" data-word="${w}">`;
+          hitEnd = hit.end;
+        }
+        let cell;
+        if (!HAN.test(ch)){
+          cell = escapeHtml(ch);
+        } else {
+          const py = (applyOverride ? overrideAt(abs, ch) : '') || pys[k] || '';
+          const polyCls = isPolyphonic(ch) ? ' py-poly' : '';
+          cell = py
+            ? `<span class="py-ch py-tone-${toneOf(py)}${polyCls}" data-py="${escapeHtml(py)}">${escapeHtml(ch)}</span>`
+            : escapeHtml(ch);
+        }
+        if (md){
+          if (inMdRange(linePos, md.bold)) cell = `<span class="md-bold">${cell}</span>`;
+          if (inMdRange(linePos, md.marks)) cell = `<span class="md-mark">${cell}</span>`;
+        }
+        out += cell;
+        abs += ch.length;
+        linePos += ch.length;
+        if (hitEnd === k + 1){ out += '</span>'; hitEnd = -1; }
       }
+      if (hitEnd >= 0) out += '</span>';
       return out;
     }
     function htmlOf(text){
       if (!text) return '';
+      let off = 0;
       return text.split('\n')
-        .map(line => `<div class="studio-line">${line ? annotateLine(line) : '<br>'}</div>`)
+        .map(line => {
+          const start = off;
+          off += line.length + 1;
+          const md = parseMdLine(line);
+          const cls = 'studio-line' + (md.cls ? ' ' + md.cls : '');
+          return `<div class="${cls}">${line ? annotateLine(line, false, start, md) : '<br>'}</div>`;
+        })
         .join('');
     }
     function readText(){
@@ -5314,14 +5494,25 @@
       // block-boundary newlines are easy to double-count. Strip the zero-width
       // sentinel used to keep the IME's pending letters out of a hanzi span.
       const clean = s => (s || '').replace(/\u00a0/g, ' ').replace(/[\u200b\ufeff]/g, '');
+      const blockText = node => {
+        let t = '';
+        for (const child of node.childNodes){
+          if (child.nodeType === 3) t += child.nodeValue;
+          else if (child.nodeName === 'BR') t += '\n';
+          else t += blockText(child);
+        }
+        return t;
+      };
       const lines = [];
       for (const node of editor.childNodes){
         if (node.nodeType === 3){ lines.push(clean(node.nodeValue)); continue; }
         if (node.nodeName === 'BR'){ lines.push(''); continue; }
         const empty = !node.textContent;
-        lines.push(empty ? '' : clean(node.innerText));
+        lines.push(empty ? '' : clean(blockText(node)));
       }
-      return lines.join('\n').replace(/\r/g, '').replace(/\n+$/, '');
+      // Keep trailing empty lines: dropping them would make Enter a no-op
+      // here, skipping the re-render that strips the browser's cloned spans.
+      return lines.join('\n').replace(/\r/g, '');
     }
     function textOf(){ return lastText; }
     function syncState(text){
@@ -5376,6 +5567,9 @@
         if (remain <= n.nodeValue.length) return [n, remain];
         remain -= n.nodeValue.length;
       }
+      // An empty line only has its placeholder <br>: put the caret before it.
+      // After it, the IME's first letter is committed outside the composition.
+      if (!block.textContent) return [block, 0];
       return [block, block.childNodes.length];
     }
     function restoreSel(sel){
@@ -5390,11 +5584,45 @@
         s.addRange(range);
       } catch (e){ /* ignore invalid ranges */ }
     }
+    // Remember the caret so re-focusing the editor (after clicking elsewhere)
+    // returns to it instead of jumping to the start of the note.
+    let lastSel = null;
+    document.addEventListener('selectionchange', () => {
+      updateMdActiveLine();
+      if (!input.contains(document.activeElement)) return;
+      const s = captureSel();
+      if (s) lastSel = s;
+    });
+    input.addEventListener('blur', () => {
+      for (const el of editor.querySelectorAll('.studio-line.md-active')) el.classList.remove('md-active');
+    });
+    function focusEditor(){
+      if (document.activeElement === input) return;
+      input.focus();
+      if (lastSel) restoreSel(lastSel);
+    }
+    function updateMdActiveLine(){
+      const sel = window.getSelection();
+      const active = new Set();
+      if (sel && sel.rangeCount && editor.contains(sel.anchorNode)){
+        const a = blockOf(sel.anchorNode);
+        const b = blockOf(sel.focusNode);
+        if (a) active.add(a);
+        if (b) active.add(b);
+      }
+      for (const el of editor.querySelectorAll('.studio-line.md-active')){
+        if (!active.has(el)) el.classList.remove('md-active');
+      }
+      for (const el of active) el.classList.add('md-active');
+    }
     function render(text, sel){
+      if (overridesInitialized && lastText !== text) shiftPinyinOverrides(lastText, text);
+      overridesInitialized = true;
       editor.innerHTML = htmlOf(text);
       lastText = text;
       restoreSel(sel);
       syncState(text);
+      updateMdActiveLine();
     }
     const END_POS = { line: 1e9, col: 0 };
     function setText(text, atEnd){
@@ -5604,8 +5832,402 @@
       if (key === 'z'){ e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); }
       else if (key === 'y'){ e.preventDefault(); doRedo(); }
     });
-    // Clicking the padding/border of the box should still focus the editor.
-    if (wrap) wrap.addEventListener('mousedown', e => { if (e.target !== input) input.focus(); });
+    // Clicking the padding/border of the box should still focus the editor;
+    // clicks inside the text are left to the browser so the caret lands there.
+    if (wrap) wrap.addEventListener('mousedown', e => { if (e.target === wrap) focusEditor(); });
+
+    // ---- vocabulary: select a word → popup → highlight + vocab list ----
+    const vocabWrapEl = $('studioVocab');
+    const vocabList = $('studioVocabList');
+    const vocabCount = $('studioVocabCount');
+    const vocabScroll = $('studioScroll');
+    const vocabPop = document.createElement('div');
+    vocabPop.className = 'studio-vocab-pop';
+    vocabPop.hidden = true;
+    const vocabPopHead = document.createElement('div');
+    vocabPopHead.className = 'studio-vocab-pop-head';
+    const vocabPopWord = document.createElement('span');
+    vocabPopWord.className = 'studio-vocab-pop-word';
+    const vocabPopBtn = document.createElement('button');
+    vocabPopBtn.type = 'button';
+    vocabPopBtn.className = 'studio-vocab-pop-btn';
+    vocabPopBtn.textContent = '＋ 生词';
+    vocabPopHead.appendChild(vocabPopWord);
+    vocabPopHead.appendChild(vocabPopBtn);
+    const vocabPopDefs = document.createElement('div');
+    vocabPopDefs.className = 'studio-vocab-pop-defs';
+    vocabPop.appendChild(vocabPopHead);
+    vocabPop.appendChild(vocabPopDefs);
+    document.body.appendChild(vocabPop);
+    let popWord = '';
+
+    function renderVocab(){
+      if (!vocabWrapEl || !vocabList) return;
+      vocabWrapEl.hidden = !vocab.length;
+      if (vocabCount) vocabCount.textContent = String(vocab.length);
+      vocabList.innerHTML = vocab.map(w =>
+        `<span class="studio-vocab-chip" data-word="${escapeHtml(w)}"><span class="studio-vocab-word">${annotateLine(w, true)}</span></span>`
+      ).join('');
+    }
+    function refreshEditor(){
+      render(lastText, captureSel());
+    }
+    function addVocab(word){
+      word = (word || '').trim();
+      if (!word) return;
+      if (!vocab.includes(word)){
+        vocab.push(word);
+        saveVocab();
+        renderVocab();
+        refreshEditor();
+      }
+      hideVocabPop();
+    }
+    function absOfPos(pos){
+      if (!pos) return 0;
+      const lines = (lastText || '').split('\n');
+      let off = 0;
+      for (let i = 0; i < pos.line && i < lines.length; i++) off += lines[i].length + 1;
+      return Math.min(off + Math.max(0, pos.col || 0), (lastText || '').length);
+    }
+    function selectedWord(){
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount || sel.isCollapsed) return null;
+      const range = sel.getRangeAt(0);
+      if (!editor.contains(range.commonAncestorContainer)) return null;
+      const raw = sel.toString().replace(/[\u200b\ufeff]/g, '');
+      const word = raw.trim();
+      if (!word || /[\r\n]/.test(word) || word.length > 30) return null;
+      const lead = raw.length - raw.trimStart().length;
+      const startPos = posOf(range.startContainer, range.startOffset);
+      const start = Math.min(absOfPos(startPos) + lead, (lastText || '').length);
+      return { word, rect: range.getBoundingClientRect(), start };
+    }
+    let pyApplyAll = false;
+    function setPinyinOverride(pos, ch, py){
+      if (!py) return;
+      if (pyApplyAll){
+        const text = lastText || '';
+        pinyinOverrides = pinyinOverrides.filter(o => !(o.char === ch && text[o.pos] === ch));
+        for (let i = 0; i < text.length; i++){
+          if (text[i] === ch) pinyinOverrides.push({ pos: i, char: ch, py });
+        }
+      } else {
+        pinyinOverrides = pinyinOverrides.filter(o => o.pos !== pos);
+        pinyinOverrides.push({ pos, char: ch, py });
+      }
+      savePinyinOverrides();
+      refreshEditor();
+    }
+    function lookupNewHsk(word){
+      const dict = window.NEW_HSK_VOCAB;
+      const key = (word || '').replace(/^[\s，。！？、；：,.!?;:"'“”‘’（）()]+|[\s，。！？、；：,.!?;:"'“”‘’（）()]+$/g, '');
+      if (!dict || !key) return [];
+      return dict[key] || [];
+    }
+    function noteSentencesFor(word){
+      if (!word) return [];
+      const text = readText() || '';
+      const out = [], seen = new Set();
+      for (const m of text.match(/[^。！？!?\n]+[。！？!?]*/g) || []){
+        const s = m.trim();
+        if (!s || !s.includes(word) || seen.has(s)) continue;
+        seen.add(s);
+        out.push(s);
+        if (out.length >= 4) break;
+      }
+      return out;
+    }
+    function vocabDefsHtml(word){
+      const entries = lookupNewHsk(word);
+      let html;
+      if (!entries.length){
+        html = '<div class="studio-vocab-pop-def studio-vocab-pop-miss">未收录（New HSK 1–6）</div>';
+      } else {
+        html = entries.map(([lvl, py, pos, en]) => {
+          const meta = [py, pos].filter(Boolean).map(escapeHtml).join(' · ');
+          return `<div class="studio-vocab-pop-def"><span class="studio-vocab-pop-level">HSK ${lvl}</span>` +
+            (meta ? `<span class="studio-vocab-pop-meta">${meta}</span>` : '') +
+            `<span class="studio-vocab-pop-en">${escapeHtml(en || '')}</span></div>`;
+        }).join('');
+      }
+      const sents = noteSentencesFor(word);
+      if (sents.length){
+        const ew = escapeHtml(word);
+        html += '<div class="studio-vocab-pop-sents">' + sents.map(s => {
+          const sent = escapeHtml(s).split(ew).join(`<span class="studio-vocab-pop-hit">${ew}</span>`);
+          const arr = perCharPinyin(s);
+          let py = '';
+          if (arr){
+            const parts = [];
+            for (let i = 0; i < s.length; i++){
+              if (HAN.test(s[i]) && arr[i]){
+                const syl = arr[i];
+                parts.push(`<span class="py-tone-${toneOf(syl)}">${escapeHtml(syl)}</span>`);
+              }
+            }
+            py = parts.join(' ');
+          }
+          return `<div class="studio-vocab-pop-sent"><div class="studio-vocab-pop-sent-line">` +
+            `<button type="button" class="studio-vocab-pop-play" title="Play" data-say="${escapeHtml(s).replace(/"/g, '&quot;')}">▶</button>` +
+            `<span class="studio-vocab-pop-sent-text">${sent}</span></div>` +
+            (py ? `<div class="studio-vocab-pop-py">${py}</div>` : '') + '</div>';
+        }).join('') + '</div>';
+      }
+      return html;
+    }
+    function hideVocabPop(){
+      vocabPop.hidden = true;
+      popWord = '';
+    }
+    function showVocabPop(){
+      if (composing){ hideVocabPop(); return; }
+      const info = selectedWord();
+      if (!info){ hideVocabPop(); return; }
+      popWord = info.word;
+      vocabPopWord.textContent = info.word;
+      vocabPopBtn.classList.toggle('is-added', vocab.includes(popWord));
+      vocabPopDefs.innerHTML = vocabDefsHtml(info.word);
+      vocabPop.hidden = false;
+      const rect = info.rect;
+      const pad = 8;
+      const w = vocabPop.offsetWidth, h = vocabPop.offsetHeight;
+      const left = Math.max(pad, Math.min(rect.left + rect.width / 2 - w / 2, window.innerWidth - w - pad));
+      let top = rect.top - h - 8;
+      if (top < pad) top = rect.bottom + 8;
+      vocabPop.style.left = left + 'px';
+      vocabPop.style.top = top + 'px';
+    }
+    input.addEventListener('mouseup', () => setTimeout(showVocabPop, 0));
+    input.addEventListener('keyup', e => { if (e.shiftKey || e.key === 'Shift') showVocabPop(); });
+    vocabPop.addEventListener('mousedown', e => e.preventDefault());
+    vocabPopBtn.addEventListener('click', () => { if (popWord) addVocab(popWord); });
+
+    // Click a polyphonic character in the note to pick its reading directly.
+    const charPyPop = document.createElement('div');
+    charPyPop.className = 'studio-char-py-pop';
+    charPyPop.hidden = true;
+    document.body.appendChild(charPyPop);
+    let charPyInfo = null;
+
+    function hideCharPyPop(){
+      charPyPop.hidden = true;
+      charPyInfo = null;
+    }
+    function renderCharPyPop(){
+      if (!charPyInfo) return;
+      const { pos, ch } = charPyInfo;
+      const readings = polyphonicReadings(ch);
+      if (readings.length <= 1){ hideCharPyPop(); return; }
+      const cur = readingAt(pos, ch);
+      charPyPop.innerHTML =
+        `<div class="studio-vocab-pop-pyrow">` +
+        readings.map(r =>
+          `<button type="button" class="studio-vocab-pop-pyopt${r === cur ? ' active' : ''}"` +
+          ` data-pos="${pos}" data-ch="${escapeHtml(ch)}" data-py="${escapeHtml(r)}">${escapeHtml(r)}</button>`
+        ).join('') +
+        `<button type="button" class="studio-vocab-pop-scope${pyApplyAll ? ' all' : ''}" title="${pyApplyAll ? 'All occurrences — click for one' : 'One occurrence — click for all'}" aria-label="${pyApplyAll ? 'All' : 'One'}">${pyApplyAll ? '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="3.5" cy="8" r="2.3" fill="currentColor"/><circle cx="8" cy="8" r="2.3" fill="currentColor"/><circle cx="12.5" cy="8" r="2.3" fill="currentColor"/></svg>' : '<svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><circle cx="8" cy="8" r="4" fill="currentColor"/></svg>'}</button>` +
+        `</div>`;
+    }
+    function positionCharPyPop(rect){
+      const w = charPyPop.offsetWidth, h = charPyPop.offsetHeight;
+      const left = Math.max(4, Math.min(rect.left + rect.width / 2 - w / 2, window.innerWidth - w - 4));
+      let top = rect.bottom + 6;
+      if (top + h > window.innerHeight - 4) top = Math.max(4, rect.top - h - 6);
+      charPyPop.style.left = left + 'px';
+      charPyPop.style.top = top + 'px';
+    }
+    function showCharPyPop(pos, ch, rect){
+      if (polyphonicReadings(ch).length <= 1){ hideCharPyPop(); return; }
+      charPyInfo = { pos, ch, rect };
+      renderCharPyPop();
+      charPyPop.hidden = false;
+      positionCharPyPop(rect);
+    }
+    charPyPop.addEventListener('mousedown', e => e.preventDefault());
+    charPyPop.addEventListener('click', e => {
+      const scopeBtn = e.target.closest('.studio-vocab-pop-scope');
+      if (scopeBtn){
+        pyApplyAll = !pyApplyAll;
+        renderCharPyPop();
+        return;
+      }
+      const btn = e.target.closest('.studio-vocab-pop-pyopt');
+      if (!btn) return;
+      const pos = Number(btn.dataset.pos);
+      if (!Number.isInteger(pos)) return;
+      setPinyinOverride(pos, btn.dataset.ch || '', btn.dataset.py || '');
+      renderCharPyPop();
+    });
+    input.addEventListener('click', e => {
+      if (composing){ hideCharPyPop(); return; }
+      const sel = window.getSelection();
+      if (sel && !sel.isCollapsed){ hideCharPyPop(); return; }
+      const span = e.target && e.target.closest ? e.target.closest('.py-ch') : null;
+      if (!span || !editor.contains(span)){ hideCharPyPop(); return; }
+      const ch = span.textContent || '';
+      if (ch.length !== 1 || !HAN.test(ch) || polyphonicReadings(ch).length <= 1){ hideCharPyPop(); return; }
+      const pos = absOfPos(posOf(span, 0));
+      if ((lastText || '')[pos] !== ch){ hideCharPyPop(); return; }
+      showCharPyPop(pos, ch, span.getBoundingClientRect());
+    });
+    input.addEventListener('input', hideCharPyPop);
+    document.addEventListener('mousedown', e => {
+      if (charPyPop.hidden) return;
+      if (charPyPop.contains(e.target)) return;
+      hideCharPyPop();
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') hideCharPyPop(); });
+    if (vocabScroll) vocabScroll.addEventListener('scroll', hideCharPyPop, { passive: true });
+    window.addEventListener('scroll', hideCharPyPop, { passive: true });
+    window.addEventListener('resize', hideCharPyPop);
+    document.addEventListener('selectionchange', () => {
+      if (vocabPop.hidden) return;
+      if (!selectedWord()) hideVocabPop();
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') hideVocabPop(); });
+    if (vocabScroll) vocabScroll.addEventListener('scroll', hideVocabPop, { passive: true });
+    window.addEventListener('scroll', hideVocabPop, { passive: true });
+    window.addEventListener('resize', hideVocabPop);
+
+    // Clicking a vocabulary chip pops up a small ❌ button next to it.
+    // Hovering a vocabulary chip shows its entry + note sentences below it.
+    const vocabInfoPop = document.createElement('div');
+    vocabInfoPop.className = 'studio-vocab-info-pop';
+    vocabInfoPop.hidden = true;
+    const vocabInfoDefs = document.createElement('div');
+    vocabInfoDefs.className = 'studio-vocab-pop-defs';
+    vocabInfoPop.appendChild(vocabInfoDefs);
+    document.body.appendChild(vocabInfoPop);
+    let infoTarget = null, infoHideTimer = 0;
+
+    function cancelInfoHide(){
+      if (infoHideTimer){ clearTimeout(infoHideTimer); infoHideTimer = 0; }
+    }
+    function scheduleInfoHide(){
+      cancelInfoHide();
+      infoHideTimer = setTimeout(() => {
+        infoHideTimer = 0;
+        if (vocabInfoPop.matches(':hover')) return;
+        if (vocabList && vocabList.querySelector('.studio-vocab-chip:hover')) return;
+        if (editor.querySelector('.studio-vocab-hit:hover')) return;
+        hideVocabInfoPop();
+      }, 180);
+    }
+    function hideVocabInfoPop(){
+      cancelInfoHide();
+      vocabInfoPop.hidden = true;
+      infoTarget = null;
+    }
+    function showVocabInfoPop(target, word){
+      infoTarget = target;
+      word = word || target.dataset.word || target.textContent || '';
+      vocabInfoDefs.innerHTML = vocabDefsHtml(word);
+      vocabInfoPop.hidden = false;
+      const rect = target.getBoundingClientRect();
+      const w = vocabInfoPop.offsetWidth, h = vocabInfoPop.offsetHeight;
+      const left = Math.max(4, Math.min(rect.left, window.innerWidth - w - 4));
+      let top = rect.bottom + 6;
+      if (top + h > window.innerHeight - 4) top = Math.max(4, rect.top - h - 6);
+      vocabInfoPop.style.left = left + 'px';
+      vocabInfoPop.style.top = top + 'px';
+    }
+    if (vocabList){
+      vocabList.addEventListener('mouseover', e => {
+        const chip = e.target.closest('.studio-vocab-chip');
+        if (!chip) return;
+        cancelInfoHide();
+        if (infoTarget !== chip || vocabInfoPop.hidden) showVocabInfoPop(chip, chip.dataset.word || '');
+      });
+      vocabList.addEventListener('mouseout', e => {
+        const chip = e.target.closest('.studio-vocab-chip');
+        if (!chip) return;
+        if (e.relatedTarget && chip.contains(e.relatedTarget)) return;
+        scheduleInfoHide();
+      });
+    }
+    input.addEventListener('mouseover', e => {
+      if (e.buttons) return;
+      const hit = e.target && e.target.closest ? e.target.closest('.studio-vocab-hit') : null;
+      if (!hit || !editor.contains(hit)) return;
+      cancelInfoHide();
+      if (infoTarget !== hit || vocabInfoPop.hidden) showVocabInfoPop(hit, hit.getAttribute('data-word') || hit.textContent || '');
+    });
+    input.addEventListener('mouseout', e => {
+      const hit = e.target && e.target.closest ? e.target.closest('.studio-vocab-hit') : null;
+      if (!hit || !editor.contains(hit)) return;
+      if (e.relatedTarget && hit.contains(e.relatedTarget)) return;
+      scheduleInfoHide();
+    });
+    vocabInfoPop.addEventListener('mouseenter', cancelInfoHide);
+    vocabInfoPop.addEventListener('mouseleave', scheduleInfoHide);
+    document.addEventListener('click', e => {
+      const btn = e.target.closest('.studio-vocab-pop-play');
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      speakChinese(btn.dataset.say || '');
+    });
+
+    // Clicking a chip toggles the small x button for removing it.
+    const vocabDelPop = document.createElement('div');
+    vocabDelPop.className = 'studio-vocab-del-pop';
+    vocabDelPop.hidden = true;
+    const vocabDelBtn = document.createElement('button');
+    vocabDelBtn.type = 'button';
+    vocabDelBtn.className = 'studio-vocab-del-btn';
+    vocabDelBtn.textContent = '×';
+    vocabDelBtn.title = 'Remove';
+    vocabDelPop.appendChild(vocabDelBtn);
+    document.body.appendChild(vocabDelPop);
+    let delWord = '', delChip = null;
+
+    function hideVocabDelPop(){
+      vocabDelPop.hidden = true;
+      delWord = '';
+      delChip = null;
+    }
+    function showVocabDelPop(chip){
+      if (delChip === chip && !vocabDelPop.hidden){ hideVocabDelPop(); return; }
+      delChip = chip;
+      delWord = chip.dataset.word || '';
+      vocabDelPop.hidden = false;
+      const rect = chip.getBoundingClientRect();
+      const w = vocabDelPop.offsetWidth, h = vocabDelPop.offsetHeight;
+      const left = Math.max(4, Math.min(rect.right - w + 4, window.innerWidth - w - 4));
+      const top = Math.max(4, rect.top - Math.round(h / 2));
+      vocabDelPop.style.left = left + 'px';
+      vocabDelPop.style.top = top + 'px';
+    }
+    if (vocabList) vocabList.addEventListener('click', e => {
+      const chip = e.target.closest('.studio-vocab-chip');
+      if (chip) showVocabDelPop(chip);
+    });
+    vocabDelBtn.addEventListener('click', () => {
+      const i = vocab.indexOf(delWord);
+      if (i >= 0){
+        vocab.splice(i, 1);
+        saveVocab();
+        renderVocab();
+        refreshEditor();
+      }
+      hideVocabDelPop();
+    });
+    document.addEventListener('click', e => {
+      if (vocabDelPop.hidden) return;
+      if (vocabDelPop.contains(e.target)) return;
+      if (e.target.closest('.studio-vocab-chip')) return;
+      hideVocabDelPop();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      hideVocabDelPop();
+      hideVocabInfoPop();
+    });
+    if (vocabScroll) vocabScroll.addEventListener('scroll', () => { hideVocabDelPop(); hideVocabInfoPop(); }, { passive: true });
+    window.addEventListener('scroll', () => { hideVocabDelPop(); hideVocabInfoPop(); }, { passive: true });
+    window.addEventListener('resize', () => { hideVocabDelPop(); hideVocabInfoPop(); });
+    renderVocab();
 
     // ---- toolbar ----
     const toolbar = $('studioToolbar');
@@ -5615,7 +6237,7 @@
       toolbar.addEventListener('click', e => {
         const btn = e.target.closest('button[data-cmd], button[data-act]');
         if (!btn) return;
-        input.focus();
+        focusEditor();
         const act = btn.dataset.act;
         if (act === 'py-up'){ setPinyinSize(pySize + 0.04); return; }
         if (act === 'py-down'){ setPinyinSize(pySize - 0.04); return; }
@@ -5694,7 +6316,7 @@
     // ---- Read out loud menu (self-contained, embedded into exported HTML) ----
     function readOutLoudMenuCss(){
       return `
-  .rol-menu { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; margin-bottom: 16px; border: 1px solid #e7e2f2; border-radius: 14px; background: #faf8ff; }
+  .rol-menu { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; margin-bottom: 16px; border: 1px solid #e7e2f2; border-radius: 14px; background: #faf8ff; user-select: none; -webkit-user-select: none; }
   .rol-main { display: flex; flex-wrap: wrap; gap: 6px; }
   .rol-menu button { border: 1px solid #ddd6ee; background: #fff; color: #3f3d4d; border-radius: 999px; padding: 4px 12px; font-size: 0.9rem; line-height: 1.4; cursor: pointer; }
   .rol-menu button:hover { background: #f1edfb; }
@@ -5704,13 +6326,75 @@
   .rol-speed, .rol-repeat { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .rol-label { font-size: 0.85rem; color: #6b6b7a; margin-right: 2px; }
   .rol-speed .x { font-size: 0.7em; }
-  .line { display: flex; align-items: flex-start; gap: 6px; border-radius: 8px; }
-  .line-play { flex: none; border: none; background: transparent; color: #b3aac9; font-size: 1rem; line-height: 2.2; padding: 0 2px; cursor: pointer; }
+  .line { display: flex; align-items: baseline; gap: 6px; border-radius: 8px; }
+  .line-play { flex: none; border: none; background: transparent; color: #b3aac9; font-size: 0.72em; line-height: 1; padding: 0 2px; cursor: pointer; }
   .line-play:hover { color: #7ea9e0; }
   .line-text { flex: 1; min-width: 0; white-space: pre-wrap; }
   .line.reading { background: #fff6e0; }
   .line.shadowing { background: #eef2ff; }
-  .line-empty { min-height: 1em; }`;
+  .line-empty { min-height: 1em; }
+  .line.md-h1 { font-size: 1.65em; font-weight: 700; line-height: 2.0; margin-top: .3em; }
+  .line.md-h2 { font-size: 1.4em; font-weight: 700; line-height: 2.0; margin-top: .25em; }
+  .line.md-h3 { font-size: 1.22em; font-weight: 700; }
+  .line.md-h4, .line.md-h5, .line.md-h6 { font-size: 1.08em; font-weight: 700; }
+  .line.md-quote { padding-left: 10px; border-left: 3px solid #d7c9ee; color: #6b6b7a; }
+  .line.md-list { padding-left: .4em; }
+  .line .md-bold { font-weight: 700; }
+  .line .md-mark { display: none; }
+  .studio-vocab-hit { background: #fff0a8; border-radius: 4px; }
+  .note-vocab-chip { cursor: pointer; }
+  .note-hover-pop {
+    position: fixed;
+    z-index: 3000;
+    max-width: 320px;
+    padding: 5px 8px;
+    border: 1px solid #e5def3;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .25);
+    font-size: .8rem;
+  }
+  .note-hover-pop[hidden] { display: none; }
+  .note-hover-pop .studio-vocab-pop-defs { display: flex; flex-direction: column; gap: 2px; font-size: .78rem; line-height: 1.35; }
+  .note-hover-pop .studio-vocab-pop-def { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; color: #3f3d4d; }
+  .note-hover-pop .studio-vocab-pop-level { color: #9D174D; font-weight: 700; white-space: nowrap; }
+  .note-hover-pop .studio-vocab-pop-meta { color: #8a8494; }
+  .note-hover-pop .studio-vocab-pop-miss { color: #8a8494; font-style: italic; }
+  .note-hover-pop .studio-vocab-pop-sents {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 2px;
+    padding-top: 4px;
+    border-top: 1px dashed #e5def3;
+    font-size: .78rem;
+    line-height: 1.4;
+  }
+  .note-hover-pop .studio-vocab-pop-sent { color: #3f3d4d; }
+  .note-hover-pop .studio-vocab-pop-sent-line { display: flex; align-items: flex-start; gap: 4px; }
+  .note-hover-pop .studio-vocab-pop-play {
+    flex: none;
+    padding: 0 2px;
+    border: none;
+    background: transparent;
+    color: #9D174D;
+    font-size: .7rem;
+    line-height: 1.4;
+    cursor: pointer;
+  }
+  .note-hover-pop .studio-vocab-pop-sent-text { flex: 1; }
+  .note-hover-pop .studio-vocab-pop-hit { background: #fff0a8; border-radius: 3px; padding: 0 1px; }
+  .note-hover-pop .studio-vocab-pop-py {
+    margin-top: 1px;
+    font-size: .68rem;
+    line-height: 1.3;
+    color: #8a8494;
+  }
+  .note-hover-pop .studio-vocab-pop-py .py-tone-1 { color: #E53935; }
+  .note-hover-pop .studio-vocab-pop-py .py-tone-2 { color: #EF6C00; }
+  .note-hover-pop .studio-vocab-pop-py .py-tone-3 { color: #2E7D32; }
+  .note-hover-pop .studio-vocab-pop-py .py-tone-4 { color: #1565C0; }
+  .note-hover-pop .studio-vocab-pop-py .py-tone-5 { color: #9E9E9E; }`;
     }
     function readOutLoudMenuScript(){
       const initRate = Number.isFinite(speakRate) ? speakRate : 1;
@@ -5718,6 +6402,12 @@
       return `/* Read out loud menu — reads the lines above aloud, with the same
    controls as the app: Read / Pause / Loop / Shadow / Speed / Repeat. */
 const readOutLoudMenu = (function () {
+  function chineseOnlyForSpeech(text){
+    return String(text || '')
+      .replace(/[^\\u3400-\\u9fff\\uf900-\\ufaff，。！？、；：,.!?;:"'“”‘’（）()《》〈〉…—·\\s]/gu, ' ')
+      .replace(/\\s+/g, ' ')
+      .trim();
+  }
   var RATES = [1, 0.75, 0.5, 0.25, 0.1];
   var rate = ${initRate};
   var shadowFactor = ${initShadow};
@@ -5747,10 +6437,12 @@ const readOutLoudMenu = (function () {
     if (speakTimer){ clearTimeout(speakTimer); speakTimer = null; }
   }
   function speak(text, cb){
+    var spoken = chineseOnlyForSpeech(text);
+    if (!spoken){ if (cb) cb(); return; }
     if (!('speechSynthesis' in window)){ if (cb) cb(); return; }
     try { window.speechSynthesis.cancel(); } catch (e) {}
     speakTimer = setTimeout(function(){
-      var u = new SpeechSynthesisUtterance(text);
+      var u = new SpeechSynthesisUtterance(spoken);
       u.lang = 'zh-CN'; u.rate = rate; u.pitch = 1;
       var finished = false;
       var finish = function(){ if (finished) return; finished = true; if (cb) cb(); };
@@ -5894,19 +6586,85 @@ const readOutLoudMenu = (function () {
   updateButtons();
 })();`;
     }
+    function vocabHitOpen(word){
+      const w = String(word).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      return `<span class="studio-vocab-hit" data-word="${w}">`;
+    }
+    function mdPlainHtml(text, md){
+      let out = '', pos = 0, hitEnd = -1;
+      const vm = vocab.length ? vocabMask(text.split('')) : null;
+      for (const ch of Array.from(text)){
+        const hit = vm ? vm.starts.get(pos) : null;
+        if (hit){ out += vocabHitOpen(hit.word); hitEnd = hit.end; }
+        let cell = escapeHtml(ch);
+        if (md){
+          if (inMdRange(pos, md.bold)) cell = `<span class="md-bold">${cell}</span>`;
+          if (inMdRange(pos, md.marks)) cell = `<span class="md-mark">${cell}</span>`;
+        }
+        out += cell;
+        pos += ch.length;
+        if (hitEnd === pos){ out += '</span>'; hitEnd = -1; }
+      }
+      if (hitEnd >= 0) out += '</span>';
+      return out;
+    }
+    function studioLineHtml(text, lineStart){
+      const md = parseMdLine(text);
+      const proArr = perCharPinyin(text);
+      if (!proArr) return mdPlainHtml(text, md);
+      const vm = vocab.length ? vocabMask(text.split('')) : null;
+      let out = '', abs = lineStart || 0, hitEnd = -1;
+      for (let k = 0; k < text.length; k++){
+        const c = text[k];
+        const hit = vm ? vm.starts.get(k) : null;
+        if (hit){ out += vocabHitOpen(hit.word); hitEnd = hit.end; }
+        let cell;
+        if (!HAN.test(c)){
+          cell = escapeHtml(c);
+        } else {
+          const py = overrideAt(abs, c) || proArr[k] || '';
+          cell = `<ruby>${escapeHtml(c)}<rt class="tone-${toneOf(py)}">${escapeHtml(py)}</rt></ruby>`;
+        }
+        if (inMdRange(k, md.bold)) cell = `<span class="md-bold">${cell}</span>`;
+        if (inMdRange(k, md.marks)) cell = `<span class="md-mark">${cell}</span>`;
+        out += cell;
+        abs += c.length;
+        if (hitEnd === k + 1){ out += '</span>'; hitEnd = -1; }
+      }
+      if (hitEnd >= 0) out += '</span>';
+      return out;
+    }
     function buildHtml(){
       const text = textOf().replace(/\s+$/, '');
       const attrEsc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      let exportOff = 0;
       const body = text.split('\n').map(line => {
+        const start = exportOff;
+        exportOff += line.length + 1;
         if (!line) return '<div class="line line-empty"></div>';
-        const content = showPinyin ? rubyHtml(line) : escapeHtml(line);
-        return `<div class="line" data-text="${attrEsc(line)}"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text">${content}</span></div>`;
+        const md = parseMdLine(line);
+        const cls = 'line' + (md.cls ? ' ' + md.cls : '');
+        const content = showPinyin ? studioLineHtml(line, start) : mdPlainHtml(line, md);
+        return `<div class="${cls}" data-text="${attrEsc(line)}"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text">${content}</span></div>`;
       }).join('\n');
+      const vocabHtml = vocab.length
+        ? `<section class="note-vocab">
+  <div class="note-vocab-head">📒 生词表<button type="button" class="note-vocab-copy" title="复制生词表">复制</button></div>
+  <div class="note-vocab-list">${vocab.map(w => `<span class="note-vocab-chip" data-word="${attrEsc(w)}">${rubyHtml(w)}</span>`).join('')}</div>
+</section>`
+        : '';
+      const vocabInfo = {};
+      for (const w of vocab) vocabInfo[w] = vocabDefsHtml(w);
+      const vocabInfoJson = JSON.stringify(vocabInfo)
+        .replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
       // Export with the page's current font settings: 楷 (Kai) and Aa (serif)
       // toggles set the initial body classes, and 字± drives the character size.
       const latinFallback = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif";
       const bodyCls = ((kaitiMode ? 'kaiti ' : '') + (state.latin ? 'latin-serif' : '')).trim();
       const docFontSize = (1.15 * hanScale).toFixed(2);
+      // Studio pinyin size is a ratio of the unscaled base font (1.05rem), so
+      // convert it to em relative to the hanzi font size used here.
+      const notePy = (pySize / (hanScale || 1)).toFixed(3);
       const student = (($('studioStudentName') && $('studioStudentName').value) || '').trim().toLowerCase();
       const studentBtn = student
         ? `<a class="hero-btn" href="index.html">🎒 回到学生页面</a>`
@@ -5925,7 +6683,7 @@ const readOutLoudMenu = (function () {
   @font-face { font-family: 'LatinSans'; src: local('Avenir Next'), local('Avenir'), local('Helvetica Neue'), local('Segoe UI'), local('SF Pro Text'); unicode-range: U+0000-024F, U+1E00-1EFF; }
   @font-face { font-family: 'LatinSerif'; src: local('Georgia'), local('Palatino'), local('Iowan Old Style'), local('Hoefler Text'), local('Times New Roman'); unicode-range: U+0000-024F, U+1E00-1EFF; }
   @font-face { font-family: 'KaiChinese'; src: local('Kaiti SC'), local('STKaiti'), local('KaiTi'), local('楷体'), local('AR PL UKai CN'), local('DFKai-SB'), local('TW-Kai'), local('BiauKai'); unicode-range: U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+20000-2FA1F; }
-  :root { --note-han: ${docFontSize}rem; --note-py: ${pySize}em; }
+  :root { --note-han: ${docFontSize}rem; --note-py: ${notePy}em; }
   body { margin: 0; padding: 0; font-family: 'LatinSans', ${latinFallback}; color: #3f3d4d; background-color: #fdfbff;
     background-image: radial-gradient(circle at 6% -4%, #ffe3ee 0%, transparent 42%),
       radial-gradient(circle at 96% 4%, #e7e1ff 0%, transparent 40%),
@@ -5953,6 +6711,16 @@ const readOutLoudMenu = (function () {
     font-size: .8rem; line-height: 1.4; cursor: pointer; }
   .note-controls button:hover { background: #f3eefc; }
   .note-controls button.active { background: #e9e2fa; border-color: #b9a8e8; color: #4a3f7a; }
+  .note-vocab { margin: 0 0 14px; padding: 10px 12px; border: 1px solid #e7e2f2; border-radius: 14px; background: #fffdf5; }
+  .note-vocab-head { display: flex; align-items: center; gap: 8px; font-size: .85rem; font-weight: 700; color: #7a6bb5; margin-bottom: 6px; }
+  .note-vocab-copy { border: 1px solid #e5def3; background: #fff; color: #7a6bb5; border-radius: 999px; padding: 2px 10px; font-size: .72rem; font-weight: 600; line-height: 1.4; cursor: pointer; }
+  .note-vocab-copy:hover { background: #f4eefe; border-color: #bfaee9; }
+  .note-vocab-copy.copied { background: #e9e2fa; border-color: #b9a8e8; color: #4a3f7a; }
+  .note-vocab-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  button, .note-hero .hero-btn { user-select: none; -webkit-user-select: none; }
+  .note-vocab-chip { display: inline-block; white-space: nowrap; padding: calc(0.30em + var(--note-py)) 10px 0.30em; border: 1px solid #e5def3; border-radius: 10px; background: #fff; font-size: 1em; line-height: 1.2; cursor: pointer; transition: background .12s, border-color .12s; }
+  .note-vocab-chip:hover { background: #f4eefe; border-color: #bfaee9; }
+  .note-vocab-chip ruby rt { font-size: var(--note-py); font-weight: 700; }
   ruby { ruby-position: over; ruby-align: center; }
   ruby rt { font-size: var(--note-py); font-weight: 700; line-height: 1.2; padding: 0 1px; }
   .tone-1 { color: #E53935; } .tone-2 { color: #EF6C00; } .tone-3 { color: #2E7D32; } .tone-4 { color: #1565C0; } .tone-5 { color: #9E9E9E; }
@@ -5963,7 +6731,7 @@ ${readOutLoudMenuCss()}
 <div class="page">
   <header class="note-hero">
     <h1>中文课堂笔记</h1>
-    <p class="sub" id="noteSub">${dateStr} · 今天</p>
+    <p class="sub" id="noteSub">${dateStr}</p>
     <div class="ribbon">
       <span style="background:#ef9cb4"></span>
       <span style="background:#f2a882"></span>
@@ -5977,6 +6745,7 @@ ${readOutLoudMenuCss()}
       ${studentBtn}
     </div>
   </header>
+  ${vocabHtml}
   <div class="note-controls" id="noteControls">
     <button type="button" data-note="py-down" title="Smaller pinyin">拼−</button>
     <button type="button" data-note="py-up" title="Larger pinyin">拼+</button>
@@ -6013,22 +6782,34 @@ ${readOutLoudMenuCss()}
 </div>
 <script>
 ${readOutLoudMenuScript()}
-/* Note subtitle: download time + days elapsed */
-(function () {
-  var el = document.getElementById('noteSub');
-  if (!el) return;
-  var ts = ${downloadTs};
-  var dateStr = '${dateStr}';
-  var days = Math.floor((Date.now() - ts) / 86400000);
-  el.textContent = dateStr + ' · ' + (days <= 0 ? '今天' : days + ' 天前');
-})();
-/* Font controls: pinyin / hanzi size + Kai / Serif toggles */
+/* Font controls: pinyin / hanzi size + Kai / Serif toggles (saved across all notes) */
 (function () {
   var root = document.documentElement;
-  var pySize = ${pySize};
+  var KEY = 'hsk.note.display.v1';
+  var pySize = ${notePy};
   var hanScale = ${hanScale};
-  function setPy(v){ pySize = Math.min(1.3, Math.max(0.28, Math.round(v * 100) / 100)); root.style.setProperty('--note-py', pySize + 'em'); }
-  function setHan(v){ hanScale = Math.min(1.6, Math.max(0.8, Math.round(v * 100) / 100)); root.style.setProperty('--note-han', (1.15 * hanScale).toFixed(2) + 'rem'); }
+  function clampPy(v){ return Math.min(1.3, Math.max(0.28, Math.round(v * 100) / 100)); }
+  function clampHan(v){ return Math.min(1.6, Math.max(0.8, Math.round(v * 100) / 100)); }
+  function setPy(v){ pySize = clampPy(v); root.style.setProperty('--note-py', pySize + 'em'); }
+  function setHan(v){ hanScale = clampHan(v); root.style.setProperty('--note-han', (1.15 * hanScale).toFixed(2) + 'rem'); }
+  function save(){
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        py: pySize, han: hanScale,
+        kaiti: document.body.classList.contains('kaiti'),
+        serif: document.body.classList.contains('latin-serif')
+      }));
+    } catch (e) {}
+  }
+  function load(){
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!saved || typeof saved !== 'object') return;
+    if (typeof saved.py === 'number' && isFinite(saved.py)) setPy(saved.py);
+    if (typeof saved.han === 'number' && isFinite(saved.han)) setHan(saved.han);
+    if (typeof saved.kaiti === 'boolean') document.body.classList.toggle('kaiti', saved.kaiti);
+    if (typeof saved.serif === 'boolean') document.body.classList.toggle('latin-serif', saved.serif);
+  }
   function syncToggles(){
     var k = document.querySelector('[data-note="kaiti"]');
     var s = document.querySelector('[data-note="serif"]');
@@ -6046,8 +6827,129 @@ ${readOutLoudMenuScript()}
     else if (act === 'han-down') setHan(hanScale - 0.1);
     else if (act === 'kaiti'){ document.body.classList.toggle('kaiti'); syncToggles(); }
     else if (act === 'serif'){ document.body.classList.toggle('latin-serif'); syncToggles(); }
+    save();
   });
+  load();
   syncToggles();
+})();
+</script>
+<script>
+window.NOTE_VOCAB_INFO = ${vocabInfoJson};
+(function () {
+  var info = window.NOTE_VOCAB_INFO || {};
+  var pop = document.createElement('div');
+  pop.className = 'note-hover-pop';
+  pop.hidden = true;
+  document.body.appendChild(pop);
+  var target = null, timer = 0;
+  function cancel(){ if (timer){ clearTimeout(timer); timer = 0; } }
+  function hide(){ cancel(); pop.hidden = true; target = null; }
+  function schedule(){
+    cancel();
+    timer = setTimeout(function () {
+      timer = 0;
+      if (pop.matches(':hover')) return;
+      if (document.querySelector('.studio-vocab-hit:hover, .note-vocab-chip:hover')) return;
+      hide();
+    }, 180);
+  }
+  function show(el, word) {
+    var html = info[word];
+    if (!html) return;
+    target = el;
+    pop.innerHTML = html;
+    pop.hidden = false;
+    var rect = el.getBoundingClientRect();
+    var w = pop.offsetWidth, h = pop.offsetHeight;
+    var left = Math.max(4, Math.min(rect.left, window.innerWidth - w - 4));
+    var top = rect.bottom + 6;
+    if (top + h > window.innerHeight - 4) top = Math.max(4, rect.top - h - 6);
+    pop.style.left = left + 'px';
+    pop.style.top = top + 'px';
+  }
+  function hitOf(e) {
+    if (!e.target || !e.target.closest) return null;
+    var hit = e.target.closest('.studio-vocab-hit');
+    if (hit) return { el: hit, word: hit.getAttribute('data-word') || hit.textContent || '' };
+    var chip = e.target.closest('.note-vocab-chip');
+    if (chip) return { el: chip, word: chip.getAttribute('data-word') || chip.textContent || '' };
+    return null;
+  }
+  document.addEventListener('mouseover', function (e) {
+    var h = hitOf(e);
+    if (!h) return;
+    cancel();
+    if (target !== h.el || pop.hidden) show(h.el, h.word);
+  });
+  document.addEventListener('mouseout', function (e) {
+    var h = hitOf(e);
+    if (!h) return;
+    if (e.relatedTarget && h.el.contains(e.relatedTarget)) return;
+    schedule();
+  });
+  pop.addEventListener('mouseenter', cancel);
+  pop.addEventListener('mouseleave', schedule);
+  document.addEventListener('scroll', hide, true);
+  window.addEventListener('resize', hide);
+  function playSpeech(txt) {
+    var clean = String(txt || '').replace(/[^\\u3400-\\u9fff\\uf900-\\ufaff，。！？、；：,.!?;:"'“”‘’（）()《》〈〉…—·\\s]/gu, ' ').trim();
+    if (!clean || !('speechSynthesis' in window)) return;
+    try { window.speechSynthesis.cancel(); } catch (err) {}
+    var u = new SpeechSynthesisUtterance(clean);
+    u.lang = 'zh-CN'; u.rate = 1; u.pitch = 1;
+    window.speechSynthesis.speak(u);
+  }
+  function fallbackCopy(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (err) {}
+    document.body.removeChild(ta);
+    done();
+  }
+  function copyVocab(btn) {
+    var words = [];
+    var chips = document.querySelectorAll('.note-vocab-chip');
+    for (var i = 0; i < chips.length; i++) {
+      var w = chips[i].getAttribute('data-word') || '';
+      if (w) words.push(w);
+    }
+    var text = words.join('、');
+    if (!text) return;
+    var done = function(){
+      btn.textContent = '已复制';
+      btn.classList.add('copied');
+      setTimeout(function(){ btn.textContent = '复制'; btn.classList.remove('copied'); }, 1200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text, done); });
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    var copyBtn = e.target.closest('.note-vocab-copy');
+    if (copyBtn){
+      e.preventDefault();
+      copyVocab(copyBtn);
+      return;
+    }
+    var chip = e.target.closest('.note-vocab-chip');
+    if (chip){
+      var sel = window.getSelection && window.getSelection();
+      if (sel && !sel.isCollapsed) return;
+      playSpeech(chip.getAttribute('data-word') || chip.textContent || '');
+      return;
+    }
+    var btn = e.target.closest('.studio-vocab-pop-play');
+    if (!btn) return;
+    e.preventDefault();
+    playSpeech(btn.getAttribute('data-say') || '');
+  });
 })();
 </script>
 </body>

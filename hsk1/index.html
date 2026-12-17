@@ -250,8 +250,17 @@ if (location.protocol !== 'file:') {
       <button type="button" data-act="han-down" title="Smaller characters">字−</button>
       <button type="button" data-act="han-up" title="Larger characters">字+</button>
     </div>
-    <div class="studio-editor" id="studioEditorWrap">
-      <div class="studio-input" id="studioEditor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Chinese writing area" spellcheck="false"></div>
+    <div class="studio-scroll" id="studioScroll">
+      <section class="studio-vocab" id="studioVocab" hidden>
+        <div class="studio-vocab-head">
+          <span class="studio-vocab-title">📒 生词表<small>Vocabulary</small></span>
+          <span class="studio-vocab-count" id="studioVocabCount">0</span>
+        </div>
+        <div class="studio-vocab-list" id="studioVocabList"></div>
+      </section>
+      <div class="studio-editor" id="studioEditorWrap">
+        <div class="studio-input" id="studioEditor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Chinese writing area" spellcheck="false"></div>
+      </div>
     </div>
     <div class="studio-foot">
       <input class="studio-student" id="studioStudentName" type="text" placeholder="学生名字" aria-label="Student name" autocomplete="off" spellcheck="false">
@@ -289,6 +298,7 @@ if (location.protocol !== 'file:') {
     </div>
   </div>
 
+<script src="../new-hsk-vocab/new-hsk-vocab.js"></script>
 <script src="../shared/js/app.js"></script>
 <script>
 document.getElementById('switchAccount').addEventListener('click', function (e) {

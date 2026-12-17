@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>中文课堂笔记</title>
+<style>
+  @font-face { font-family: 'LatinSans'; src: local('Avenir Next'), local('Avenir'), local('Helvetica Neue'), local('Segoe UI'), local('SF Pro Text'); unicode-range: U+0000-024F, U+1E00-1EFF; }
+  @font-face { font-family: 'LatinSerif'; src: local('Georgia'), local('Palatino'), local('Iowan Old Style'), local('Hoefler Text'), local('Times New Roman'); unicode-range: U+0000-024F, U+1E00-1EFF; }
+  @font-face { font-family: 'KaiChinese'; src: local('Kaiti SC'), local('STKaiti'), local('KaiTi'), local('楷体'), local('AR PL UKai CN'), local('DFKai-SB'), local('TW-Kai'), local('BiauKai'); unicode-range: U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+20000-2FA1F; }
+  :root { --note-han: 1.38rem; --note-py: 0.850em; }
+  body { margin: 0; padding: 0; font-family: 'LatinSans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; color: #3f3d4d; background-color: #fdfbff;
+    background-image: radial-gradient(circle at 6% -4%, #ffe3ee 0%, transparent 42%),
+      radial-gradient(circle at 96% 4%, #e7e1ff 0%, transparent 40%),
+      radial-gradient(circle at 50% 104%, #ddfaf0 0%, transparent 46%);
+    background-attachment: fixed; line-height: 1.9; -webkit-font-smoothing: antialiased; }
+  body.kaiti { font-family: 'LatinSans', 'KaiChinese', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; }
+  body.latin-serif { font-family: 'LatinSerif', 'LatinSans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; }
+  body.kaiti.latin-serif { font-family: 'LatinSerif', 'KaiChinese', 'LatinSans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; }
+  .page { max-width: 720px; margin: 0 auto; padding: 0 22px 48px; font-size: var(--note-han); line-height: 2.2; }
+  .note-hero { text-align: center; padding: 2.8rem 1rem 1.2rem; }
+  .note-hero h1 { margin: 0; font-size: clamp(1.8rem, 6vw, 2.4rem); font-weight: 600; letter-spacing: .14em; text-indent: .14em;
+    background: linear-gradient(100deg, #ef9cb4 0%, #a793e6 48%, #6fc7ab 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+  .note-hero .sub { margin: .55rem 0 0; font-size: .78rem; letter-spacing: .05em; color: #a49dba; }
+  .note-hero .ribbon { display: flex; height: 6px; width: 260px; max-width: 70%; margin: 1.2rem auto 0; border-radius: 99px; overflow: hidden; opacity: .85; }
+  .note-hero .ribbon span { flex: 1; }
+  .note-hero .hero-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 1.2rem; }
+  .note-hero .hero-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 18px; border-radius: 999px;
+    border: 1px solid rgba(160,140,200,.25); background: rgba(255,255,255,.82); color: #5b5672;
+    text-decoration: none; font-size: .85rem; font-weight: 600; box-shadow: 0 8px 18px -12px rgba(120,100,170,.8);
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease; }
+  .note-hero .hero-btn:hover { transform: translateY(-2px); background: #fff; box-shadow: 0 12px 24px -12px rgba(120,100,170,1); }
+  .note-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+  .note-controls button { border: 1px solid #e5def3; background: #fff; color: #5b5672; border-radius: 999px; padding: 4px 12px;
+    font-size: .8rem; line-height: 1.4; cursor: pointer; }
+  .note-controls button:hover { background: #f3eefc; }
+  .note-controls button.active { background: #e9e2fa; border-color: #b9a8e8; color: #4a3f7a; }
+  .note-vocab { margin: 0 0 14px; padding: 10px 12px; border: 1px solid #e7e2f2; border-radius: 14px; background: #fffdf5; }
+  .note-vocab-head { display: flex; align-items: center; gap: 8px; font-size: .85rem; font-weight: 700; color: #7a6bb5; margin-bottom: 6px; }
+  .note-vocab-copy { border: 1px solid #e5def3; background: #fff; color: #7a6bb5; border-radius: 999px; padding: 2px 10px; font-size: .72rem; font-weight: 600; line-height: 1.4; cursor: pointer; }
+  .note-vocab-copy:hover { background: #f4eefe; border-color: #bfaee9; }
+  .note-vocab-copy.copied { background: #e9e2fa; border-color: #b9a8e8; color: #4a3f7a; }
+  .note-vocab-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  button, .note-hero .hero-btn { user-select: none; -webkit-user-select: none; }
+  .note-vocab-chip { display: inline-block; white-space: nowrap; padding: calc(0.30em + var(--note-py)) 10px 0.30em; border: 1px solid #e5def3; border-radius: 10px; background: #fff; font-size: 1em; line-height: 1.2; cursor: pointer; transition: background .12s, border-color .12s; }
+  .note-vocab-chip:hover { background: #f4eefe; border-color: #bfaee9; }
+  .note-vocab-chip ruby rt { font-size: var(--note-py); font-weight: 700; }
+  ruby { ruby-position: over; ruby-align: center; }
+  ruby rt { font-size: var(--note-py); font-weight: 700; line-height: 1.2; padding: 0 1px; }
+  .tone-1 { color: #E53935; } .tone-2 { color: #EF6C00; } .tone-3 { color: #2E7D32; } .tone-4 { color: #1565C0; } .tone-5 { color: #9E9E9E; }
+
+  .rol-menu { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; margin-bottom: 16px; border: 1px solid #e7e2f2; border-radius: 14px; background: #faf8ff; user-select: none; -webkit-user-select: none; }
+  .rol-main { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rol-menu button { border: 1px solid #ddd6ee; background: #fff; color: #3f3d4d; border-radius: 999px; padding: 4px 12px; font-size: 0.9rem; line-height: 1.4; cursor: pointer; }
+  .rol-menu button:hover { background: #f1edfb; }
+  .rol-menu button.active, .rol-menu button.on { background: #e9e2fa; border-color: #b9a8e8; }
+  .rol-menu button[disabled] { opacity: 0.45; cursor: default; }
+  #rolReadBtn.reading { background: #e9e2fa; border-color: #b9a8e8; }
+  .rol-speed, .rol-repeat { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .rol-label { font-size: 0.85rem; color: #6b6b7a; margin-right: 2px; }
+  .rol-speed .x { font-size: 0.7em; }
+  .line { display: flex; align-items: baseline; gap: 6px; border-radius: 8px; }
+  .line-play { flex: none; border: none; background: transparent; color: #b3aac9; font-size: 0.72em; line-height: 1; padding: 0 2px; cursor: pointer; }
+  .line-play:hover { color: #7ea9e0; }
+  .line-text { flex: 1; min-width: 0; white-space: pre-wrap; }
+  .line.reading { background: #fff6e0; }
+  .line.shadowing { background: #eef2ff; }
+  .line-empty { min-height: 1em; }
+  .line.md-h1 { font-size: 1.65em; font-weight: 700; line-height: 2.0; margin-top: .3em; }
+  .line.md-h2 { font-size: 1.4em; font-weight: 700; line-height: 2.0; margin-top: .25em; }
+  .line.md-h3 { font-size: 1.22em; font-weight: 700; }
+  .line.md-h4, .line.md-h5, .line.md-h6 { font-size: 1.08em; font-weight: 700; }
+  .line.md-quote { padding-left: 10px; border-left: 3px solid #d7c9ee; color: #6b6b7a; }
+  .line.md-list { padding-left: .4em; }
+  .line .md-bold { font-weight: 700; }
+  .line .md-mark { display: none; }
+  .studio-vocab-hit { background: #fff0a8; border-radius: 4px; }
+  .note-vocab-chip { cursor: pointer; }
+  .note-hover-pop {
+    position: fixed;
+    z-index: 3000;
+    max-width: 320px;
+    padding: 5px 8px;
+    border: 1px solid #e5def3;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .25);
+    font-size: .8rem;
+  }
+  .note-hover-pop[hidden] { display: none; }
+  .note-hover-pop .studio-vocab-pop-defs { display: flex; flex-direction: column; gap: 2px; font-size: .78rem; line-height: 1.35; }
+  .note-hover-pop .studio-vocab-pop-def { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; color: #3f3d4d; }
+  .note-hover-pop .studio-vocab-pop-level { color: #9D174D; font-weight: 700; white-space: nowrap; }
+  .note-hover-pop .studio-vocab-pop-meta { color: #8a8494; }
+  .note-hover-pop .studio-vocab-pop-miss { color: #8a8494; font-style: italic; }
+  .note-hover-pop .studio-vocab-pop-sents {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 2px;
+    padding-top: 4px;
+    border-top: 1px dashed #e5def3;
+    font-size: .78rem;
+    line-height: 1.4;
+  }
+  .note-hover-pop .studio-vocab-pop-sent { color: #3f3d4d; }
+  .note-hover-pop .studio-vocab-pop-sent-line { display: flex; align-items: flex-start; gap: 4px; }
+  .note-hover-pop .studio-vocab-pop-play {
+    flex: none;
+    padding: 0 2px;
+    border: none;
+    background: transparent;
+    color: #9D174D;
+    font-size: .7rem;
+    line-height: 1.4;
+    cursor: pointer;
+  }
+  .note-hover-pop .studio-vocab-pop-sent-text { flex: 1; }
+  .note-hover-pop .studio-vocab-pop-hit { background: #fff0a8; border-radius: 3px; padding: 0 1px; }
+  .note-hover-pop .studio-vocab-pop-py {
+    margin-top: 1px;
+    font-size: .68rem;
+    line-height: 1.3;
+    color: #8a8494;
+  }
+  .note-hover-pop .studio-vocab-pop-py .py-tone-1 { color: #E53935; }
+  .note-hover-pop .studio-vocab-pop-py .py-tone-2 { color: #EF6C00; }
+  .note-hover-pop .studio-vocab-pop-py .py-tone-3 { color: #2E7D32; }
+  .note-hover-pop .studio-vocab-pop-py .py-tone-4 { color: #1565C0; }
+  .note-hover-pop .studio-vocab-pop-py .py-tone-5 { color: #9E9E9E; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="note-hero">
+    <h1>中文课堂笔记</h1>
+    <p class="sub" id="noteSub">2026年12月17日 17:16</p>
+    <div class="ribbon">
+      <span style="background:#ef9cb4"></span>
+      <span style="background:#f2a882"></span>
+      <span style="background:#f7d98a"></span>
+      <span style="background:#8fd8bd"></span>
+      <span style="background:#8fb6e8"></span>
+      <span style="background:#a793e6"></span>
+    </div>
+    <div class="hero-actions">
+      <a class="hero-btn" href="../../index.html">🏠 回到主页</a>
+      <a class="hero-btn" href="index.html">🎒 回到学生页面</a>
+    </div>
+  </header>
+  <section class="note-vocab">
+  <div class="note-vocab-head">📒 生词表<button type="button" class="note-vocab-copy" title="复制生词表">复制</button></div>
+  <div class="note-vocab-list"><span class="note-vocab-chip" data-word="香港"><ruby>香<rt class="tone-1">xiāng</rt></ruby><ruby>港<rt class="tone-3">gǎng</rt></ruby></span><span class="note-vocab-chip" data-word="厉害"><ruby>厉<rt class="tone-4">lì</rt></ruby><ruby>害<rt class="tone-4">hài</rt></ruby></span><span class="note-vocab-chip" data-word="湿"><ruby>湿<rt class="tone-1">shī</rt></ruby></span><span class="note-vocab-chip" data-word="维多利亚港"><ruby>维<rt class="tone-2">wéi</rt></ruby><ruby>多<rt class="tone-1">duō</rt></ruby><ruby>利<rt class="tone-4">lì</rt></ruby><ruby>亚<rt class="tone-4">yà</rt></ruby><ruby>港<rt class="tone-3">gǎng</rt></ruby></span><span class="note-vocab-chip" data-word="有名"><ruby>有<rt class="tone-3">yǒu</rt></ruby><ruby>名<rt class="tone-2">míng</rt></ruby></span><span class="note-vocab-chip" data-word="夜市"><ruby>夜<rt class="tone-4">yè</rt></ruby><ruby>市<rt class="tone-4">shì</rt></ruby></span><span class="note-vocab-chip" data-word="煲仔饭"><ruby>煲<rt class="tone-1">bāo</rt></ruby><ruby>仔<rt class="tone-3">zǎi</rt></ruby><ruby>饭<rt class="tone-4">fàn</rt></ruby></span><span class="note-vocab-chip" data-word="猜"><ruby>猜<rt class="tone-1">cāi</rt></ruby></span><span class="note-vocab-chip" data-word="兴趣"><ruby>兴<rt class="tone-4">xìng</rt></ruby><ruby>趣<rt class="tone-4">qù</rt></ruby></span><span class="note-vocab-chip" data-word="炸鸡"><ruby>炸<rt class="tone-4">zhà</rt></ruby><ruby>鸡<rt class="tone-1">jī</rt></ruby></span><span class="note-vocab-chip" data-word="高楼"><ruby>高<rt class="tone-1">gāo</rt></ruby><ruby>楼<rt class="tone-2">lóu</rt></ruby></span><span class="note-vocab-chip" data-word="暑假"><ruby>暑<rt class="tone-3">shǔ</rt></ruby><ruby>假<rt class="tone-4">jià</rt></ruby></span><span class="note-vocab-chip" data-word="放假"><ruby>放<rt class="tone-4">fàng</rt></ruby><ruby>假<rt class="tone-4">jià</rt></ruby></span><span class="note-vocab-chip" data-word="一直"><ruby>一<rt class="tone-4">yì</rt></ruby><ruby>直<rt class="tone-2">zhí</rt></ruby></span><span class="note-vocab-chip" data-word="圣诞节"><ruby>圣<rt class="tone-4">shèng</rt></ruby><ruby>诞<rt class="tone-4">dàn</rt></ruby><ruby>节<rt class="tone-2">jié</rt></ruby></span><span class="note-vocab-chip" data-word="历史"><ruby>历<rt class="tone-4">lì</rt></ruby><ruby>史<rt class="tone-3">shǐ</rt></ruby></span><span class="note-vocab-chip" data-word="土木工程"><ruby>土<rt class="tone-3">tǔ</rt></ruby><ruby>木<rt class="tone-4">mù</rt></ruby><ruby>工<rt class="tone-1">gōng</rt></ruby><ruby>程<rt class="tone-2">chéng</rt></ruby></span><span class="note-vocab-chip" data-word="建筑"><ruby>建<rt class="tone-4">jiàn</rt></ruby><ruby>筑<rt class="tone-4">zhù</rt></ruby></span><span class="note-vocab-chip" data-word="塔"><ruby>塔<rt class="tone-3">tǎ</rt></ruby></span></div>
+</section>
+  <div class="note-controls" id="noteControls">
+    <button type="button" data-note="py-down" title="Smaller pinyin">拼−</button>
+    <button type="button" data-note="py-up" title="Larger pinyin">拼+</button>
+    <button type="button" data-note="han-down" title="Smaller characters">字−</button>
+    <button type="button" data-note="han-up" title="Larger characters">字+</button>
+    <button type="button" data-note="kaiti" title="Kai (Chinese font)">楷</button>
+    <button type="button" data-note="serif" title="Serif (English font)">Aa</button>
+  </div>
+  <div class="rol-menu">
+    <div class="rol-main">
+      <button type="button" id="rolReadBtn">🔊 Read</button>
+      <button type="button" id="rolPauseBtn" disabled>⏸ Pause</button>
+      <button type="button" id="rolLoopBtn">🔁 Loop</button>
+      <button type="button" id="rolShadowBtn">🫧 Shadow</button>
+    </div>
+    <div class="rol-speed">
+      <span class="rol-label">🐢 Speed</span>
+      <button type="button" data-rate="1">1<span class="x">x</span></button>
+      <button type="button" data-rate="0.75">0.75<span class="x">x</span></button>
+      <button type="button" data-rate="0.5">0.5<span class="x">x</span></button>
+      <button type="button" data-rate="0.25">0.25<span class="x">x</span></button>
+      <button type="button" data-rate="0.1">0.1<span class="x">x</span></button>
+    </div>
+    <div class="rol-repeat">
+      <span class="rol-label">🔁 Repeat</span>
+      <button type="button" data-r="1">1x</button>
+      <button type="button" data-r="2">2x</button>
+      <button type="button" data-r="3">3x</button>
+      <button type="button" data-r="4">4x</button>
+      <button type="button" data-r="5">5x</button>
+    </div>
+  </div>
+  <div class="line md-h2" data-text="## 香港🇭🇰"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><span class="md-mark">#</span><span class="md-mark">#</span><span class="md-mark"> </span><span class="studio-vocab-hit" data-word="香港">香港</span>🇭🇰</span></div>
+<div class="line" data-text="湿？干？"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><span class="studio-vocab-hit" data-word="湿"><ruby>湿<rt class="tone-1">shī</rt></ruby></span>？<ruby>干<rt class="tone-1">gān</rt></ruby>？</span></div>
+<div class="line" data-text="香港的天气又热又湿。"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><span class="studio-vocab-hit" data-word="香港"><ruby>香<rt class="tone-1">xiāng</rt></ruby><ruby>港<rt class="tone-3">gǎng</rt></ruby></span><ruby>的<rt class="tone-5">de</rt></ruby><ruby>天<rt class="tone-1">tiān</rt></ruby><ruby>气<rt class="tone-4">qì</rt></ruby><ruby>又<rt class="tone-4">yòu</rt></ruby><ruby>热<rt class="tone-4">rè</rt></ruby><ruby>又<rt class="tone-4">yòu</rt></ruby><span class="studio-vocab-hit" data-word="湿"><ruby>湿<rt class="tone-1">shī</rt></ruby></span>。</span></div>
+<div class="line" data-text="我去过香港有名的维多利亚港。"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>我<rt class="tone-3">wǒ</rt></ruby><ruby>去<rt class="tone-4">qù</rt></ruby><ruby>过<rt class="tone-4">guò</rt></ruby><span class="studio-vocab-hit" data-word="香港"><ruby>香<rt class="tone-1">xiāng</rt></ruby><ruby>港<rt class="tone-3">gǎng</rt></ruby></span><span class="studio-vocab-hit" data-word="有名"><ruby>有<rt class="tone-3">yǒu</rt></ruby><ruby>名<rt class="tone-2">míng</rt></ruby></span><ruby>的<rt class="tone-5">de</rt></ruby><span class="studio-vocab-hit" data-word="维多利亚港"><ruby>维<rt class="tone-2">wéi</rt></ruby><ruby>多<rt class="tone-1">duō</rt></ruby><ruby>利<rt class="tone-4">lì</rt></ruby><ruby>亚<rt class="tone-4">yà</rt></ruby><ruby>港<rt class="tone-3">gǎng</rt></ruby></span>。</span></div>
+<div class="line" data-text="我听说九龙城寨很厉害。"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>我<rt class="tone-3">wǒ</rt></ruby><ruby>听<rt class="tone-1">tīng</rt></ruby><ruby>说<rt class="tone-1">shuō</rt></ruby><ruby>九<rt class="tone-3">jiǔ</rt></ruby><ruby>龙<rt class="tone-2">lóng</rt></ruby><ruby>城<rt class="tone-2">chéng</rt></ruby><ruby>寨<rt class="tone-4">zhài</rt></ruby><ruby>很<rt class="tone-3">hěn</rt></ruby><span class="studio-vocab-hit" data-word="厉害"><ruby>厉<rt class="tone-4">lì</rt></ruby><ruby>害<rt class="tone-4">hài</rt></ruby></span>。</span></div>
+<div class="line" data-text="在香港，我推荐去夜市。"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>在<rt class="tone-4">zài</rt></ruby><span class="studio-vocab-hit" data-word="香港"><ruby>香<rt class="tone-1">xiāng</rt></ruby><ruby>港<rt class="tone-3">gǎng</rt></ruby></span>，<ruby>我<rt class="tone-3">wǒ</rt></ruby><ruby>推<rt class="tone-1">tuī</rt></ruby><ruby>荐<rt class="tone-4">jiàn</rt></ruby><ruby>去<rt class="tone-4">qù</rt></ruby><span class="studio-vocab-hit" data-word="夜市"><ruby>夜<rt class="tone-4">yè</rt></ruby><ruby>市<rt class="tone-4">shì</rt></ruby></span>。</span></div>
+<div class="line" data-text="我推荐的美食是煲仔饭。"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>我<rt class="tone-3">wǒ</rt></ruby><ruby>推<rt class="tone-1">tuī</rt></ruby><ruby>荐<rt class="tone-4">jiàn</rt></ruby><ruby>的<rt class="tone-5">de</rt></ruby><ruby>美<rt class="tone-3">měi</rt></ruby><ruby>食<rt class="tone-2">shí</rt></ruby><ruby>是<rt class="tone-4">shì</rt></ruby><span class="studio-vocab-hit" data-word="煲仔饭"><ruby>煲<rt class="tone-1">bāo</rt></ruby><ruby>仔<rt class="tone-3">zǎi</rt></ruby><ruby>饭<rt class="tone-4">fàn</rt></ruby></span>。</span></div>
+<div class="line line-empty"></div>
+<div class="line md-h2" data-text="## 猜城市🌆"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><span class="md-mark">#</span><span class="md-mark">#</span><span class="md-mark"> </span><span class="studio-vocab-hit" data-word="猜">猜</span>城市🌆</span></div>
+<div class="line" data-text="不要告诉我，我猜"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>不<rt class="tone-2">bú</rt></ruby><ruby>要<rt class="tone-4">yào</rt></ruby><ruby>告<rt class="tone-4">gào</rt></ruby><ruby>诉<rt class="tone-4">sù</rt></ruby><ruby>我<rt class="tone-3">wǒ</rt></ruby>，<ruby>我<rt class="tone-3">wǒ</rt></ruby><span class="studio-vocab-hit" data-word="猜"><ruby>猜<rt class="tone-1">cāi</rt></ruby></span></span></div>
+<div class="line md-list md-ol" data-text="1. 天气：又冷又干"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text">1. <ruby>天<rt class="tone-1">tiān</rt></ruby><ruby>气<rt class="tone-4">qì</rt></ruby>：<ruby>又<rt class="tone-4">yòu</rt></ruby><ruby>冷<rt class="tone-3">lěng</rt></ruby><ruby>又<rt class="tone-4">yòu</rt></ruby><ruby>干<rt class="tone-1">gān</rt></ruby></span></div>
+<div class="line md-list md-ol" data-text="2. 有名的地方："><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text">2. <span class="studio-vocab-hit" data-word="有名"><ruby>有<rt class="tone-3">yǒu</rt></ruby><ruby>名<rt class="tone-2">míng</rt></ruby></span><ruby>的<rt class="tone-5">de</rt></ruby><ruby>地<rt class="tone-4">dì</rt></ruby><ruby>方<rt class="tone-1">fāng</rt></ruby>：</span></div>
+<div class="line" data-text="building 楼房？很高的楼房= 高楼"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text">building <ruby>楼<rt class="tone-2">lóu</rt></ruby><ruby>房<rt class="tone-2">fáng</rt></ruby>？<ruby>很<rt class="tone-3">hěn</rt></ruby><ruby>高<rt class="tone-1">gāo</rt></ruby><ruby>的<rt class="tone-5">de</rt></ruby><ruby>楼<rt class="tone-2">lóu</rt></ruby><ruby>房<rt class="tone-2">fáng</rt></ruby>= <span class="studio-vocab-hit" data-word="高楼"><ruby>高<rt class="tone-1">gāo</rt></ruby><ruby>楼<rt class="tone-2">lóu</rt></ruby></span></span></div>
+<div class="line" data-text="一座高楼"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>一<rt class="tone-2">yí</rt></ruby><ruby>座<rt class="tone-4">zuò</rt></ruby><span class="studio-vocab-hit" data-word="高楼"><ruby>高<rt class="tone-1">gāo</rt></ruby><ruby>楼<rt class="tone-2">lóu</rt></ruby></span></span></div>
+<div class="line md-list md-ul" data-text="- sculpture 雕像？🗿"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text">- sculpture 雕像？🗿</span></div>
+<div class="line md-list md-ul" data-text="- plaza /square 广场？"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text">- plaza /square <ruby>广<rt class="tone-3">guǎng</rt></ruby><ruby>场<rt class="tone-3">chǎng</rt></ruby>？</span></div>
+<div class="line" data-text="几层楼？"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>几<rt class="tone-3">jǐ</rt></ruby><ruby>层<rt class="tone-2">céng</rt></ruby><ruby>楼<rt class="tone-2">lóu</rt></ruby>？</span></div>
+<div class="line md-list md-ol" data-text="3. 美食有炸鸡"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text">3. <ruby>美<rt class="tone-3">měi</rt></ruby><ruby>食<rt class="tone-2">shí</rt></ruby><ruby>有<rt class="tone-3">yǒu</rt></ruby><span class="studio-vocab-hit" data-word="炸鸡"><ruby>炸<rt class="tone-4">zhà</rt></ruby><ruby>鸡<rt class="tone-1">jī</rt></ruby></span></span></div>
+<div class="line" data-text="首尔塔"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>首<rt class="tone-3">shǒu</rt></ruby><ruby>尔<rt class="tone-3">ěr</rt></ruby><span class="studio-vocab-hit" data-word="塔"><ruby>塔<rt class="tone-3">tǎ</rt></ruby></span></span></div>
+<div class="line line-empty"></div>
+<div class="line md-h2" data-text="## 生词"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><span class="md-mark">#</span><span class="md-mark">#</span><span class="md-mark"> </span><ruby>生<rt class="tone-1">shēng</rt></ruby><ruby>词<rt class="tone-2">cí</rt></ruby></span></div>
+<div class="line md-h3" data-text="### 放假🏖️"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><span class="md-mark">#</span><span class="md-mark">#</span><span class="md-mark">#</span><span class="md-mark"> </span><span class="studio-vocab-hit" data-word="放假">放假</span>🏖️</span></div>
+<div class="line" data-text="放假啦"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><span class="studio-vocab-hit" data-word="放假"><ruby>放<rt class="tone-4">fàng</rt></ruby><ruby>假<rt class="tone-4">jià</rt></ruby></span><ruby>啦<rt class="tone-1">lā</rt></ruby></span></div>
+<div class="line" data-text="圣诞节🎄 "><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><span class="studio-vocab-hit" data-word="圣诞节">圣诞节</span>🎄 </span></div>
+<div class="line" data-text="我们圣诞节放暑假"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>我<rt class="tone-3">wǒ</rt></ruby><ruby>们<rt class="tone-5">men</rt></ruby><span class="studio-vocab-hit" data-word="圣诞节"><ruby>圣<rt class="tone-4">shèng</rt></ruby><ruby>诞<rt class="tone-4">dàn</rt></ruby><ruby>节<rt class="tone-2">jié</rt></ruby></span><ruby>放<rt class="tone-4">fàng</rt></ruby><span class="studio-vocab-hit" data-word="暑假"><ruby>暑<rt class="tone-3">shǔ</rt></ruby><ruby>假<rt class="tone-4">jià</rt></ruby></span></span></div>
+<div class="line" data-text="放多久how long？"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>放<rt class="tone-4">fàng</rt></ruby><ruby>多<rt class="tone-1">duō</rt></ruby><ruby>久<rt class="tone-3">jiǔ</rt></ruby>how long？</span></div>
+<div class="line" data-text="放两个星期"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>放<rt class="tone-4">fàng</rt></ruby><ruby>两<rt class="tone-3">liǎng</rt></ruby><ruby>个<rt class="tone-4">gè</rt></ruby><ruby>星<rt class="tone-1">xīng</rt></ruby><ruby>期<rt class="tone-1">qī</rt></ruby></span></div>
+<div class="line" data-text="新年放一个星期假"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>新<rt class="tone-1">xīn</rt></ruby><ruby>年<rt class="tone-2">nián</rt></ruby><ruby>放<rt class="tone-4">fàng</rt></ruby><ruby>一<rt class="tone-2">yí</rt></ruby><ruby>个<rt class="tone-4">gè</rt></ruby><ruby>星<rt class="tone-1">xīng</rt></ruby><ruby>期<rt class="tone-1">qī</rt></ruby><ruby>假<rt class="tone-3">jiǎ</rt></ruby></span></div>
+<div class="line" data-text="一共放三个星期假？"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>一<rt class="tone-2">yí</rt></ruby><ruby>共<rt class="tone-4">gòng</rt></ruby><ruby>放<rt class="tone-4">fàng</rt></ruby><ruby>三<rt class="tone-1">sān</rt></ruby><ruby>个<rt class="tone-4">gè</rt></ruby><ruby>星<rt class="tone-1">xīng</rt></ruby><ruby>期<rt class="tone-1">qī</rt></ruby><ruby>假<rt class="tone-3">jiǎ</rt></ruby>？</span></div>
+<div class="line" data-text="还有什么时候放假？"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>还<rt class="tone-2">hái</rt></ruby><ruby>有<rt class="tone-3">yǒu</rt></ruby><ruby>什<rt class="tone-2">shén</rt></ruby><ruby>么<rt class="tone-5">me</rt></ruby><ruby>时<rt class="tone-2">shí</rt></ruby><ruby>候<rt class="tone-4">hòu</rt></ruby><span class="studio-vocab-hit" data-word="放假"><ruby>放<rt class="tone-4">fàng</rt></ruby><ruby>假<rt class="tone-4">jià</rt></ruby></span>？</span></div>
+<div class="line" data-text="澳大利亚国庆节National day 放一天假"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>澳<rt class="tone-4">ào</rt></ruby><ruby>大<rt class="tone-4">dà</rt></ruby><ruby>利<rt class="tone-4">lì</rt></ruby><ruby>亚<rt class="tone-4">yà</rt></ruby><ruby>国<rt class="tone-2">guó</rt></ruby><ruby>庆<rt class="tone-4">qìng</rt></ruby><ruby>节<rt class="tone-2">jié</rt></ruby>National day <ruby>放<rt class="tone-4">fàng</rt></ruby><ruby>一<rt class="tone-4">yì</rt></ruby><ruby>天<rt class="tone-1">tiān</rt></ruby><ruby>假<rt class="tone-3">jiǎ</rt></ruby></span></div>
+<div class="line" data-text="一月二十六日"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>一<rt class="tone-1">yī</rt></ruby><ruby>月<rt class="tone-4">yuè</rt></ruby><ruby>二<rt class="tone-4">èr</rt></ruby><ruby>十<rt class="tone-2">shí</rt></ruby><ruby>六<rt class="tone-4">liù</rt></ruby><ruby>日<rt class="tone-4">rì</rt></ruby></span></div>
+<div class="line" data-text="一直(the whole time) 在放假？"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><span class="studio-vocab-hit" data-word="一直"><ruby>一<rt class="tone-4">yì</rt></ruby><ruby>直<rt class="tone-2">zhí</rt></ruby></span>(the whole time) <ruby>在<rt class="tone-4">zài</rt></ruby><span class="studio-vocab-hit" data-word="放假"><ruby>放<rt class="tone-4">fàng</rt></ruby><ruby>假<rt class="tone-4">jià</rt></ruby></span>？</span></div>
+<div class="line" data-text="不出去玩go out (leave town) "><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>不<rt class="tone-4">bù</rt></ruby><ruby>出<rt class="tone-1">chū</rt></ruby><ruby>去<rt class="tone-4">qù</rt></ruby><ruby>玩<rt class="tone-2">wán</rt></ruby>go out (leave town) </span></div>
+<div class="line" data-text="我圣诞节也放假。"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>我<rt class="tone-3">wǒ</rt></ruby><span class="studio-vocab-hit" data-word="圣诞节"><ruby>圣<rt class="tone-4">shèng</rt></ruby><ruby>诞<rt class="tone-4">dàn</rt></ruby><ruby>节<rt class="tone-2">jié</rt></ruby></span><ruby>也<rt class="tone-3">yě</rt></ruby><span class="studio-vocab-hit" data-word="放假"><ruby>放<rt class="tone-4">fàng</rt></ruby><ruby>假<rt class="tone-4">jià</rt></ruby></span>。</span></div>
+<div class="line" data-text="你放几天假？"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>你<rt class="tone-3">nǐ</rt></ruby><ruby>放<rt class="tone-4">fàng</rt></ruby><ruby>几<rt class="tone-3">jǐ</rt></ruby><ruby>天<rt class="tone-1">tiān</rt></ruby><ruby>假<rt class="tone-3">jiǎ</rt></ruby>？</span></div>
+<div class="line" data-text="我放两个星期的假。"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>我<rt class="tone-3">wǒ</rt></ruby><ruby>放<rt class="tone-4">fàng</rt></ruby><ruby>两<rt class="tone-3">liǎng</rt></ruby><ruby>个<rt class="tone-4">gè</rt></ruby><ruby>星<rt class="tone-1">xīng</rt></ruby><ruby>期<rt class="tone-1">qī</rt></ruby><ruby>的<rt class="tone-5">de</rt></ruby><ruby>假<rt class="tone-3">jiǎ</rt></ruby>。</span></div>
+<div class="line" data-text="一起放两个星期的假。"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>一<rt class="tone-4">yì</rt></ruby><ruby>起<rt class="tone-3">qǐ</rt></ruby><ruby>放<rt class="tone-4">fàng</rt></ruby><ruby>两<rt class="tone-3">liǎng</rt></ruby><ruby>个<rt class="tone-4">gè</rt></ruby><ruby>星<rt class="tone-1">xīng</rt></ruby><ruby>期<rt class="tone-1">qī</rt></ruby><ruby>的<rt class="tone-5">de</rt></ruby><ruby>假<rt class="tone-3">jiǎ</rt></ruby>。</span></div>
+<div class="line" data-text="元旦1/1 = 新年"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>元<rt class="tone-2">yuán</rt></ruby><ruby>旦<rt class="tone-4">dàn</rt></ruby>1/1 = <ruby>新<rt class="tone-1">xīn</rt></ruby><ruby>年<rt class="tone-2">nián</rt></ruby></span></div>
+<div class="line line-empty"></div>
+<div class="line md-h3" data-text="### 历史"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><span class="md-mark">#</span><span class="md-mark">#</span><span class="md-mark">#</span><span class="md-mark"> </span><span class="studio-vocab-hit" data-word="历史"><ruby>历<rt class="tone-4">lì</rt></ruby><ruby>史<rt class="tone-3">shǐ</rt></ruby></span></span></div>
+<div class="line" data-text="悉尼有两百多年的历史。"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>悉<rt class="tone-1">xī</rt></ruby><ruby>尼<rt class="tone-2">ní</rt></ruby><ruby>有<rt class="tone-3">yǒu</rt></ruby><ruby>两<rt class="tone-3">liǎng</rt></ruby><ruby>百<rt class="tone-3">bǎi</rt></ruby><ruby>多<rt class="tone-1">duō</rt></ruby><ruby>年<rt class="tone-2">nián</rt></ruby><ruby>的<rt class="tone-5">de</rt></ruby><span class="studio-vocab-hit" data-word="历史"><ruby>历<rt class="tone-4">lì</rt></ruby><ruby>史<rt class="tone-3">shǐ</rt></ruby></span>。</span></div>
+<div class="line" data-text="一千多年的历史。"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>一<rt class="tone-4">yì</rt></ruby><ruby>千<rt class="tone-1">qiān</rt></ruby><ruby>多<rt class="tone-1">duō</rt></ruby><ruby>年<rt class="tone-2">nián</rt></ruby><ruby>的<rt class="tone-5">de</rt></ruby><span class="studio-vocab-hit" data-word="历史"><ruby>历<rt class="tone-4">lì</rt></ruby><ruby>史<rt class="tone-3">shǐ</rt></ruby></span>。</span></div>
+<div class="line" data-text="很久很久以前 = once upon a time"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>很<rt class="tone-3">hěn</rt></ruby><ruby>久<rt class="tone-3">jiǔ</rt></ruby><ruby>很<rt class="tone-3">hěn</rt></ruby><ruby>久<rt class="tone-3">jiǔ</rt></ruby><ruby>以<rt class="tone-3">yǐ</rt></ruby><ruby>前<rt class="tone-2">qián</rt></ruby> = once upon a time</span></div>
+<div class="line" data-text="学习历史？"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>学<rt class="tone-2">xué</rt></ruby><ruby>习<rt class="tone-2">xí</rt></ruby><span class="studio-vocab-hit" data-word="历史"><ruby>历<rt class="tone-4">lì</rt></ruby><ruby>史<rt class="tone-3">shǐ</rt></ruby></span>？</span></div>
+<div class="line" data-text="不太喜欢"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>不<rt class="tone-2">bú</rt></ruby><ruby>太<rt class="tone-4">tài</rt></ruby><ruby>喜<rt class="tone-3">xǐ</rt></ruby><ruby>欢<rt class="tone-5">huan</rt></ruby></span></div>
+<div class="line" data-text="土木工程  建筑史"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><span class="studio-vocab-hit" data-word="土木工程"><ruby>土<rt class="tone-3">tǔ</rt></ruby><ruby>木<rt class="tone-4">mù</rt></ruby><ruby>工<rt class="tone-1">gōng</rt></ruby><ruby>程<rt class="tone-2">chéng</rt></ruby></span>  <span class="studio-vocab-hit" data-word="建筑"><ruby>建<rt class="tone-4">jiàn</rt></ruby><ruby>筑<rt class="tone-4">zhù</rt></ruby></span><ruby>史<rt class="tone-3">shǐ</rt></ruby></span></div>
+<div class="line" data-text="对建筑史(architecture history) 有兴趣(interest) 吗？"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>对<rt class="tone-4">duì</rt></ruby><span class="studio-vocab-hit" data-word="建筑"><ruby>建<rt class="tone-4">jiàn</rt></ruby><ruby>筑<rt class="tone-4">zhù</rt></ruby></span><ruby>史<rt class="tone-3">shǐ</rt></ruby>(architecture history) <ruby>有<rt class="tone-3">yǒu</rt></ruby><span class="studio-vocab-hit" data-word="兴趣"><ruby>兴<rt class="tone-4">xìng</rt></ruby><ruby>趣<rt class="tone-4">qù</rt></ruby></span>(interest) <ruby>吗<rt class="tone-5">ma</rt></ruby>？</span></div>
+<div class="line" data-text="中国传统建筑？"><button type="button" class="line-play" aria-label="朗读这一行">▶</button><span class="line-text"><ruby>中<rt class="tone-1">zhōng</rt></ruby><ruby>国<rt class="tone-2">guó</rt></ruby><ruby>传<rt class="tone-2">chuán</rt></ruby><ruby>统<rt class="tone-3">tǒng</rt></ruby><span class="studio-vocab-hit" data-word="建筑"><ruby>建<rt class="tone-4">jiàn</rt></ruby><ruby>筑<rt class="tone-4">zhù</rt></ruby></span>？</span></div>
+</div>
+<script>
+/* Read out loud menu — reads the lines above aloud, with the same
+   controls as the app: Read / Pause / Loop / Shadow / Speed / Repeat. */
+const readOutLoudMenu = (function () {
+  function chineseOnlyForSpeech(text){
+    return String(text || '')
+      .replace(/[^\u3400-\u9fff\uf900-\ufaff，。！？、；：,.!?;:"'“”‘’（）()《》〈〉…—·\s]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  var RATES = [1, 0.75, 0.5, 0.25, 0.1];
+  var rate = 1;
+  var shadowFactor = 1.25;
+  var repeat = 1;
+  var loop = false;
+  var shadow = false;
+  var active = false, paused = false, speaking = false;
+  var index = 0, itemRep = 0, gen = 0;
+  var timer = null, watchdog = null, speakTimer = null;
+  var lines = [];
+  var readBtn = document.getElementById('rolReadBtn');
+  var pauseBtn = document.getElementById('rolPauseBtn');
+  var loopBtn = document.getElementById('rolLoopBtn');
+  var shadowBtn = document.getElementById('rolShadowBtn');
+
+  function collect(){
+    lines = [];
+    var els = document.querySelectorAll('.line[data-text]');
+    for (var i = 0; i < els.length; i++){
+      var t = els[i].getAttribute('data-text') || '';
+      if (t.trim()) lines.push({ el: els[i], text: t });
+    }
+  }
+  function clearTimers(){
+    if (timer){ clearTimeout(timer); timer = null; }
+    if (watchdog){ clearTimeout(watchdog); watchdog = null; }
+    if (speakTimer){ clearTimeout(speakTimer); speakTimer = null; }
+  }
+  function speak(text, cb){
+    var spoken = chineseOnlyForSpeech(text);
+    if (!spoken){ if (cb) cb(); return; }
+    if (!('speechSynthesis' in window)){ if (cb) cb(); return; }
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+    speakTimer = setTimeout(function(){
+      var u = new SpeechSynthesisUtterance(spoken);
+      u.lang = 'zh-CN'; u.rate = rate; u.pitch = 1;
+      var finished = false;
+      var finish = function(){ if (finished) return; finished = true; if (cb) cb(); };
+      u.onend = finish; u.onerror = finish;
+      window.speechSynthesis.speak(u);
+    }, 120);
+  }
+  function clearMarks(){
+    var marked = document.querySelectorAll('.line.reading, .line.shadowing');
+    for (var i = 0; i < marked.length; i++) marked[i].classList.remove('reading', 'shadowing');
+  }
+  function mark(i, isShadow){
+    clearMarks();
+    if (lines[i]) lines[i].el.classList.add(isShadow ? 'shadowing' : 'reading');
+  }
+  function updateButtons(){
+    var playing = active && !paused;
+    readBtn.textContent = playing ? '🔊 Reading…' : (active ? '▶ Resume' : '🔊 Read');
+    readBtn.classList.toggle('reading', active);
+    pauseBtn.disabled = !playing;
+  }
+  function stop(){
+    active = false; paused = false; speaking = false; itemRep = 0; gen++;
+    clearTimers();
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+    clearMarks();
+    updateButtons();
+  }
+  function pause(){
+    if (!active || paused) return;
+    paused = true; speaking = false; gen++;
+    clearTimers();
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+    updateButtons();
+  }
+  function resume(){
+    if (!active || !paused) return;
+    paused = false; gen++;
+    updateButtons();
+    next();
+  }
+  function next(){
+    if (!active || paused) return;
+    if (index >= lines.length){
+      if (!loop){ stop(); return; }
+      index = 0; itemRep = 0; gen++;
+      updateButtons();
+      next();
+      return;
+    }
+    var line = lines[index];
+    var g = gen;
+    var alive = function(){ return active && !paused && g === gen; };
+    var step = function(){
+      if (!alive()) return;
+      mark(index, false);
+      var startedAt = 0, finished = false;
+      var done = function(){
+        if (finished || !alive()) return;
+        finished = true; speaking = false;
+        if (watchdog){ clearTimeout(watchdog); watchdog = null; }
+        var gap = shadow
+          ? Math.max(400, (Date.now() - startedAt) * shadowFactor)
+          : (itemRep + 1 < repeat ? 700 : 1000);
+        if (shadow) mark(index, true);
+        itemRep++;
+        if (itemRep < repeat){ timer = setTimeout(step, gap); }
+        else { index++; itemRep = 0; timer = setTimeout(next, shadow ? gap : 1000); }
+      };
+      watchdog = setTimeout(done, Math.max(1500, line.text.length * 250 / rate) + 400);
+      startedAt = Date.now();
+      speaking = true;
+      speak(line.text, done);
+    };
+    step();
+  }
+  function start(from){
+    if (active && !paused) return;
+    collect();
+    if (!lines.length) return;
+    if (typeof from === 'number' && from >= 0 && from < lines.length){ index = from; itemRep = 0; }
+    else if (!active){ index = 0; itemRep = 0; }
+    active = true; paused = false; gen++;
+    updateButtons();
+    next();
+  }
+  function setRate(r){
+    rate = r;
+    var btns = document.querySelectorAll('.rol-speed [data-rate]');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', parseFloat(btns[i].getAttribute('data-rate')) === r);
+    if (!active) return;
+    gen++; clearTimers();
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+    paused = false; updateButtons(); next();
+  }
+  function setRepeat(r){
+    repeat = r; itemRep = 0;
+    var btns = document.querySelectorAll('.rol-repeat [data-r]');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('active', parseInt(btns[i].getAttribute('data-r'), 10) === r);
+    if (!active) return;
+    gen++; clearTimers();
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+    paused = false; updateButtons(); next();
+  }
+
+  collect();
+  readBtn.addEventListener('click', function(){
+    if (active && !paused) return;
+    if (active && paused) resume(); else start();
+  });
+  pauseBtn.addEventListener('click', pause);
+  loopBtn.addEventListener('click', function(){
+    loop = !loop;
+    loopBtn.classList.toggle('on', loop);
+  });
+  shadowBtn.addEventListener('click', function(){
+    shadow = !shadow;
+    shadowBtn.classList.toggle('on', shadow);
+    if (active){ gen++; clearTimers(); try { window.speechSynthesis.cancel(); } catch (e) {} paused = false; updateButtons(); next(); }
+  });
+  var speedBtns = document.querySelectorAll('.rol-speed [data-rate]');
+  for (var i = 0; i < speedBtns.length; i++){
+    speedBtns[i].addEventListener('click', function(){ setRate(parseFloat(this.getAttribute('data-rate'))); });
+  }
+  var repeatBtns = document.querySelectorAll('.rol-repeat [data-r]');
+  for (var i = 0; i < repeatBtns.length; i++){
+    repeatBtns[i].addEventListener('click', function(){ setRepeat(parseInt(this.getAttribute('data-r'), 10)); });
+  }
+  var playBtns = document.querySelectorAll('.line-play');
+  for (var i = 0; i < playBtns.length; i++){
+    playBtns[i].addEventListener('click', function(){
+      var line = this.closest('.line');
+      var t = line ? (line.getAttribute('data-text') || '') : '';
+      if (!t.trim()) return;
+      stop();
+      speak(t);
+    });
+  }
+  setRate(RATES.indexOf(rate) >= 0 ? rate : 1);
+  setRepeat(1);
+  updateButtons();
+})();
+/* Font controls: pinyin / hanzi size + Kai / Serif toggles (saved across all notes) */
+(function () {
+  var root = document.documentElement;
+  var KEY = 'hsk.note.display.v1';
+  var pySize = 0.850;
+  var hanScale = 1.2;
+  function clampPy(v){ return Math.min(1.3, Math.max(0.28, Math.round(v * 100) / 100)); }
+  function clampHan(v){ return Math.min(1.6, Math.max(0.8, Math.round(v * 100) / 100)); }
+  function setPy(v){ pySize = clampPy(v); root.style.setProperty('--note-py', pySize + 'em'); }
+  function setHan(v){ hanScale = clampHan(v); root.style.setProperty('--note-han', (1.15 * hanScale).toFixed(2) + 'rem'); }
+  function save(){
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        py: pySize, han: hanScale,
+        kaiti: document.body.classList.contains('kaiti'),
+        serif: document.body.classList.contains('latin-serif')
+      }));
+    } catch (e) {}
+  }
+  function load(){
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (!saved || typeof saved !== 'object') return;
+    if (typeof saved.py === 'number' && isFinite(saved.py)) setPy(saved.py);
+    if (typeof saved.han === 'number' && isFinite(saved.han)) setHan(saved.han);
+    if (typeof saved.kaiti === 'boolean') document.body.classList.toggle('kaiti', saved.kaiti);
+    if (typeof saved.serif === 'boolean') document.body.classList.toggle('latin-serif', saved.serif);
+  }
+  function syncToggles(){
+    var k = document.querySelector('[data-note="kaiti"]');
+    var s = document.querySelector('[data-note="serif"]');
+    if (k) k.classList.toggle('active', document.body.classList.contains('kaiti'));
+    if (s) s.classList.toggle('active', document.body.classList.contains('latin-serif'));
+  }
+  var bar = document.getElementById('noteControls');
+  if (bar) bar.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-note]');
+    if (!b) return;
+    var act = b.getAttribute('data-note');
+    if (act === 'py-up') setPy(pySize + 0.04);
+    else if (act === 'py-down') setPy(pySize - 0.04);
+    else if (act === 'han-up') setHan(hanScale + 0.1);
+    else if (act === 'han-down') setHan(hanScale - 0.1);
+    else if (act === 'kaiti'){ document.body.classList.toggle('kaiti'); syncToggles(); }
+    else if (act === 'serif'){ document.body.classList.toggle('latin-serif'); syncToggles(); }
+    save();
+  });
+  load();
+  syncToggles();
+})();
+</script>
+<script>
+window.NOTE_VOCAB_INFO = {"香港":"\u003cdiv class=\"studio-vocab-pop-def studio-vocab-pop-miss\">未收录（New HSK 1–6）\u003c/div>\u003cdiv class=\"studio-vocab-pop-sents\">\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"## 香港🇭🇰\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">## \u003cspan class=\"studio-vocab-pop-hit\">香港\u003c/span>🇭🇰\u003c/span>\u003c/div>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"香港的天气又热又湿。\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">\u003cspan class=\"studio-vocab-pop-hit\">香港\u003c/span>的天气又热又湿。\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-1\">xiāng\u003c/span> \u003cspan class=\"py-tone-3\">gǎng\u003c/span> \u003cspan class=\"py-tone-5\">de\u003c/span> \u003cspan class=\"py-tone-1\">tiān\u003c/span> \u003cspan class=\"py-tone-4\">qì\u003c/span> \u003cspan class=\"py-tone-4\">yòu\u003c/span> \u003cspan class=\"py-tone-4\">rè\u003c/span> \u003cspan class=\"py-tone-4\">yòu\u003c/span> \u003cspan class=\"py-tone-1\">shī\u003c/span>\u003c/div>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"我去过香港有名的维多利亚港。\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">我去过\u003cspan class=\"studio-vocab-pop-hit\">香港\u003c/span>有名的维多利亚港。\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-3\">wǒ\u003c/span> \u003cspan class=\"py-tone-4\">qù\u003c/span> \u003cspan class=\"py-tone-4\">guò\u003c/span> \u003cspan class=\"py-tone-1\">xiāng\u003c/span> \u003cspan class=\"py-tone-3\">gǎng\u003c/span> \u003cspan class=\"py-tone-3\">yǒu\u003c/span> \u003cspan class=\"py-tone-2\">míng\u003c/span> \u003cspan class=\"py-tone-5\">de\u003c/span> \u003cspan class=\"py-tone-2\">wéi\u003c/span> \u003cspan class=\"py-tone-1\">duō\u003c/span> \u003cspan class=\"py-tone-4\">lì\u003c/span> \u003cspan class=\"py-tone-4\">yà\u003c/span> \u003cspan class=\"py-tone-3\">gǎng\u003c/span>\u003c/div>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"在香港，我推荐去夜市。\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">在\u003cspan class=\"studio-vocab-pop-hit\">香港\u003c/span>，我推荐去夜市。\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-4\">zài\u003c/span> \u003cspan class=\"py-tone-1\">xiāng\u003c/span> \u003cspan class=\"py-tone-3\">gǎng\u003c/span> \u003cspan class=\"py-tone-3\">wǒ\u003c/span> \u003cspan class=\"py-tone-1\">tuī\u003c/span> \u003cspan class=\"py-tone-4\">jiàn\u003c/span> \u003cspan class=\"py-tone-4\">qù\u003c/span> \u003cspan class=\"py-tone-4\">yè\u003c/span> \u003cspan class=\"py-tone-4\">shì\u003c/span>\u003c/div>\u003c/div>\u003c/div>","厉害":"\u003cdiv class=\"studio-vocab-pop-def\">\u003cspan class=\"studio-vocab-pop-level\">HSK 4\u003c/span>\u003cspan class=\"studio-vocab-pop-meta\">lìhai · adjective\u003c/span>\u003cspan class=\"studio-vocab-pop-en\">severe, fierce, impressive, excellent\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sents\">\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"我听说九龙城寨很厉害。\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">我听说九龙城寨很\u003cspan class=\"studio-vocab-pop-hit\">厉害\u003c/span>。\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-3\">wǒ\u003c/span> \u003cspan class=\"py-tone-1\">tīng\u003c/span> \u003cspan class=\"py-tone-1\">shuō\u003c/span> \u003cspan class=\"py-tone-3\">jiǔ\u003c/span> \u003cspan class=\"py-tone-2\">lóng\u003c/span> \u003cspan class=\"py-tone-2\">chéng\u003c/span> \u003cspan class=\"py-tone-4\">zhài\u003c/span> \u003cspan class=\"py-tone-3\">hěn\u003c/span> \u003cspan class=\"py-tone-4\">lì\u003c/span> \u003cspan class=\"py-tone-4\">hài\u003c/span>\u003c/div>\u003c/div>\u003c/div>","湿":"\u003cdiv class=\"studio-vocab-pop-def\">\u003cspan class=\"studio-vocab-pop-level\">HSK 5\u003c/span>\u003cspan class=\"studio-vocab-pop-meta\">shī · adjective\u003c/span>\u003cspan class=\"studio-vocab-pop-en\">wet, damp\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sents\">\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"湿？\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">\u003cspan class=\"studio-vocab-pop-hit\">湿\u003c/span>？\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-1\">shī\u003c/span>\u003c/div>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"香港的天气又热又湿。\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">香港的天气又热又\u003cspan class=\"studio-vocab-pop-hit\">湿\u003c/span>。\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-1\">xiāng\u003c/span> \u003cspan class=\"py-tone-3\">gǎng\u003c/span> \u003cspan class=\"py-tone-5\">de\u003c/span> \u003cspan class=\"py-tone-1\">tiān\u003c/span> \u003cspan class=\"py-tone-4\">qì\u003c/span> \u003cspan class=\"py-tone-4\">yòu\u003c/span> \u003cspan class=\"py-tone-4\">rè\u003c/span> \u003cspan class=\"py-tone-4\">yòu\u003c/span> \u003cspan class=\"py-tone-1\">shī\u003c/span>\u003c/div>\u003c/div>\u003c/div>","维多利亚港":"\u003cdiv class=\"studio-vocab-pop-def studio-vocab-pop-miss\">未收录（New HSK 1–6）\u003c/div>\u003cdiv class=\"studio-vocab-pop-sents\">\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"我去过香港有名的维多利亚港。\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">我去过香港有名的\u003cspan class=\"studio-vocab-pop-hit\">维多利亚港\u003c/span>。\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-3\">wǒ\u003c/span> \u003cspan class=\"py-tone-4\">qù\u003c/span> \u003cspan class=\"py-tone-4\">guò\u003c/span> \u003cspan class=\"py-tone-1\">xiāng\u003c/span> \u003cspan class=\"py-tone-3\">gǎng\u003c/span> \u003cspan class=\"py-tone-3\">yǒu\u003c/span> \u003cspan class=\"py-tone-2\">míng\u003c/span> \u003cspan class=\"py-tone-5\">de\u003c/span> \u003cspan class=\"py-tone-2\">wéi\u003c/span> \u003cspan class=\"py-tone-1\">duō\u003c/span> \u003cspan class=\"py-tone-4\">lì\u003c/span> \u003cspan class=\"py-tone-4\">yà\u003c/span> \u003cspan class=\"py-tone-3\">gǎng\u003c/span>\u003c/div>\u003c/div>\u003c/div>","有名":"\u003cdiv class=\"studio-vocab-pop-def\">\u003cspan class=\"studio-vocab-pop-level\">HSK 3\u003c/span>\u003cspan class=\"studio-vocab-pop-meta\">yǒumíng · adjective\u003c/span>\u003cspan class=\"studio-vocab-pop-en\">famous\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sents\">\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"我去过香港有名的维多利亚港。\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">我去过香港\u003cspan class=\"studio-vocab-pop-hit\">有名\u003c/span>的维多利亚港。\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-3\">wǒ\u003c/span> \u003cspan class=\"py-tone-4\">qù\u003c/span> \u003cspan class=\"py-tone-4\">guò\u003c/span> \u003cspan class=\"py-tone-1\">xiāng\u003c/span> \u003cspan class=\"py-tone-3\">gǎng\u003c/span> \u003cspan class=\"py-tone-3\">yǒu\u003c/span> \u003cspan class=\"py-tone-2\">míng\u003c/span> \u003cspan class=\"py-tone-5\">de\u003c/span> \u003cspan class=\"py-tone-2\">wéi\u003c/span> \u003cspan class=\"py-tone-1\">duō\u003c/span> \u003cspan class=\"py-tone-4\">lì\u003c/span> \u003cspan class=\"py-tone-4\">yà\u003c/span> \u003cspan class=\"py-tone-3\">gǎng\u003c/span>\u003c/div>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"2. 有名的地方：\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">2. \u003cspan class=\"studio-vocab-pop-hit\">有名\u003c/span>的地方：\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-3\">yǒu\u003c/span> \u003cspan class=\"py-tone-2\">míng\u003c/span> \u003cspan class=\"py-tone-5\">de\u003c/span> \u003cspan class=\"py-tone-4\">dì\u003c/span> \u003cspan class=\"py-tone-1\">fāng\u003c/span>\u003c/div>\u003c/div>\u003c/div>","夜市":"\u003cdiv class=\"studio-vocab-pop-def\">\u003cspan class=\"studio-vocab-pop-level\">HSK 5\u003c/span>\u003cspan class=\"studio-vocab-pop-meta\">yèshì · noun\u003c/span>\u003cspan class=\"studio-vocab-pop-en\">night market\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sents\">\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"在香港，我推荐去夜市。\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">在香港，我推荐去\u003cspan class=\"studio-vocab-pop-hit\">夜市\u003c/span>。\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-4\">zài\u003c/span> \u003cspan class=\"py-tone-1\">xiāng\u003c/span> \u003cspan class=\"py-tone-3\">gǎng\u003c/span> \u003cspan class=\"py-tone-3\">wǒ\u003c/span> \u003cspan class=\"py-tone-1\">tuī\u003c/span> \u003cspan class=\"py-tone-4\">jiàn\u003c/span> \u003cspan class=\"py-tone-4\">qù\u003c/span> \u003cspan class=\"py-tone-4\">yè\u003c/span> \u003cspan class=\"py-tone-4\">shì\u003c/span>\u003c/div>\u003c/div>\u003c/div>","煲仔饭":"\u003cdiv class=\"studio-vocab-pop-def studio-vocab-pop-miss\">未收录（New HSK 1–6）\u003c/div>\u003cdiv class=\"studio-vocab-pop-sents\">\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"我推荐的美食是煲仔饭。\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">我推荐的美食是\u003cspan class=\"studio-vocab-pop-hit\">煲仔饭\u003c/span>。\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-3\">wǒ\u003c/span> \u003cspan class=\"py-tone-1\">tuī\u003c/span> \u003cspan class=\"py-tone-4\">jiàn\u003c/span> \u003cspan class=\"py-tone-5\">de\u003c/span> \u003cspan class=\"py-tone-3\">měi\u003c/span> \u003cspan class=\"py-tone-2\">shí\u003c/span> \u003cspan class=\"py-tone-4\">shì\u003c/span> \u003cspan class=\"py-tone-1\">bāo\u003c/span> \u003cspan class=\"py-tone-3\">zǎi\u003c/span> \u003cspan class=\"py-tone-4\">fàn\u003c/span>\u003c/div>\u003c/div>\u003c/div>","猜":"\u003cdiv class=\"studio-vocab-pop-def\">\u003cspan class=\"studio-vocab-pop-level\">HSK 4\u003c/span>\u003cspan class=\"studio-vocab-pop-meta\">cāi · verb\u003c/span>\u003cspan class=\"studio-vocab-pop-en\">to guess\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sents\">\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"## 猜城市🌆\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">## \u003cspan class=\"studio-vocab-pop-hit\">猜\u003c/span>城市🌆\u003c/span>\u003c/div>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"不要告诉我，我猜\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">不要告诉我，我\u003cspan class=\"studio-vocab-pop-hit\">猜\u003c/span>\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-2\">bú\u003c/span> \u003cspan class=\"py-tone-4\">yào\u003c/span> \u003cspan class=\"py-tone-4\">gào\u003c/span> \u003cspan class=\"py-tone-4\">sù\u003c/span> \u003cspan class=\"py-tone-3\">wǒ\u003c/span> \u003cspan class=\"py-tone-3\">wǒ\u003c/span> \u003cspan class=\"py-tone-1\">cāi\u003c/span>\u003c/div>\u003c/div>\u003c/div>","兴趣":"\u003cdiv class=\"studio-vocab-pop-def\">\u003cspan class=\"studio-vocab-pop-level\">HSK 3\u003c/span>\u003cspan class=\"studio-vocab-pop-meta\">xìngqù · noun\u003c/span>\u003cspan class=\"studio-vocab-pop-en\">interest\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sents\">\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"对建筑史(architecture history) 有兴趣(interest) 吗？\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">对建筑史(architecture history) 有\u003cspan class=\"studio-vocab-pop-hit\">兴趣\u003c/span>(interest) 吗？\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-4\">duì\u003c/span> \u003cspan class=\"py-tone-4\">jiàn\u003c/span> \u003cspan class=\"py-tone-4\">zhù\u003c/span> \u003cspan class=\"py-tone-3\">shǐ\u003c/span> \u003cspan class=\"py-tone-3\">yǒu\u003c/span> \u003cspan class=\"py-tone-4\">xìng\u003c/span> \u003cspan class=\"py-tone-4\">qù\u003c/span> \u003cspan class=\"py-tone-5\">ma\u003c/span>\u003c/div>\u003c/div>\u003c/div>","炸鸡":"\u003cdiv class=\"studio-vocab-pop-def studio-vocab-pop-miss\">未收录（New HSK 1–6）\u003c/div>\u003cdiv class=\"studio-vocab-pop-sents\">\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"3. 美食有炸鸡\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">3. 美食有\u003cspan class=\"studio-vocab-pop-hit\">炸鸡\u003c/span>\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-3\">měi\u003c/span> \u003cspan class=\"py-tone-2\">shí\u003c/span> \u003cspan class=\"py-tone-3\">yǒu\u003c/span> \u003cspan class=\"py-tone-4\">zhà\u003c/span> \u003cspan class=\"py-tone-1\">jī\u003c/span>\u003c/div>\u003c/div>\u003c/div>","高楼":"\u003cdiv class=\"studio-vocab-pop-def studio-vocab-pop-miss\">未收录（New HSK 1–6）\u003c/div>\u003cdiv class=\"studio-vocab-pop-sents\">\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"很高的楼房= 高楼\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">很高的楼房= \u003cspan class=\"studio-vocab-pop-hit\">高楼\u003c/span>\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-3\">hěn\u003c/span> \u003cspan class=\"py-tone-1\">gāo\u003c/span> \u003cspan class=\"py-tone-5\">de\u003c/span> \u003cspan class=\"py-tone-2\">lóu\u003c/span> \u003cspan class=\"py-tone-2\">fáng\u003c/span> \u003cspan class=\"py-tone-1\">gāo\u003c/span> \u003cspan class=\"py-tone-2\">lóu\u003c/span>\u003c/div>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"一座高楼\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">一座\u003cspan class=\"studio-vocab-pop-hit\">高楼\u003c/span>\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-2\">yí\u003c/span> \u003cspan class=\"py-tone-4\">zuò\u003c/span> \u003cspan class=\"py-tone-1\">gāo\u003c/span> \u003cspan class=\"py-tone-2\">lóu\u003c/span>\u003c/div>\u003c/div>\u003c/div>","暑假":"\u003cdiv class=\"studio-vocab-pop-def\">\u003cspan class=\"studio-vocab-pop-level\">HSK 4\u003c/span>\u003cspan class=\"studio-vocab-pop-meta\">shǔjià · noun\u003c/span>\u003cspan class=\"studio-vocab-pop-en\">summer vacation\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sents\">\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"我们圣诞节放暑假\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">我们圣诞节放\u003cspan class=\"studio-vocab-pop-hit\">暑假\u003c/span>\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-3\">wǒ\u003c/span> \u003cspan class=\"py-tone-5\">men\u003c/span> \u003cspan class=\"py-tone-4\">shèng\u003c/span> \u003cspan class=\"py-tone-4\">dàn\u003c/span> \u003cspan class=\"py-tone-2\">jié\u003c/span> \u003cspan class=\"py-tone-4\">fàng\u003c/span> \u003cspan class=\"py-tone-3\">shǔ\u003c/span> \u003cspan class=\"py-tone-4\">jià\u003c/span>\u003c/div>\u003c/div>\u003c/div>","放假":"\u003cdiv class=\"studio-vocab-pop-def\">\u003cspan class=\"studio-vocab-pop-level\">HSK 3\u003c/span>\u003cspan class=\"studio-vocab-pop-meta\">fàngjià · verb\u003c/span>\u003cspan class=\"studio-vocab-pop-en\">to have a holiday\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sents\">\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"### 放假🏖️\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">### \u003cspan class=\"studio-vocab-pop-hit\">放假\u003c/span>🏖️\u003c/span>\u003c/div>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"放假啦\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">\u003cspan class=\"studio-vocab-pop-hit\">放假\u003c/span>啦\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-4\">fàng\u003c/span> \u003cspan class=\"py-tone-4\">jià\u003c/span> \u003cspan class=\"py-tone-1\">lā\u003c/span>\u003c/div>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"还有什么时候放假？\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">还有什么时候\u003cspan class=\"studio-vocab-pop-hit\">放假\u003c/span>？\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-2\">hái\u003c/span> \u003cspan class=\"py-tone-3\">yǒu\u003c/span> \u003cspan class=\"py-tone-2\">shén\u003c/span> \u003cspan class=\"py-tone-5\">me\u003c/span> \u003cspan class=\"py-tone-2\">shí\u003c/span> \u003cspan class=\"py-tone-4\">hòu\u003c/span> \u003cspan class=\"py-tone-4\">fàng\u003c/span> \u003cspan class=\"py-tone-4\">jià\u003c/span>\u003c/div>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"一直(the whole time) 在放假？\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">一直(the whole time) 在\u003cspan class=\"studio-vocab-pop-hit\">放假\u003c/span>？\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-4\">yì\u003c/span> \u003cspan class=\"py-tone-2\">zhí\u003c/span> \u003cspan class=\"py-tone-4\">zài\u003c/span> \u003cspan class=\"py-tone-4\">fàng\u003c/span> \u003cspan class=\"py-tone-4\">jià\u003c/span>\u003c/div>\u003c/div>\u003c/div>","一直":"\u003cdiv class=\"studio-vocab-pop-def\">\u003cspan class=\"studio-vocab-pop-level\">HSK 3\u003c/span>\u003cspan class=\"studio-vocab-pop-meta\">yìzhí · adverb\u003c/span>\u003cspan class=\"studio-vocab-pop-en\">always, straight\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sents\">\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"一直(the whole time) 在放假？\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">\u003cspan class=\"studio-vocab-pop-hit\">一直\u003c/span>(the whole time) 在放假？\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-4\">yì\u003c/span> \u003cspan class=\"py-tone-2\">zhí\u003c/span> \u003cspan class=\"py-tone-4\">zài\u003c/span> \u003cspan class=\"py-tone-4\">fàng\u003c/span> \u003cspan class=\"py-tone-4\">jià\u003c/span>\u003c/div>\u003c/div>\u003c/div>","圣诞节":"\u003cdiv class=\"studio-vocab-pop-def studio-vocab-pop-miss\">未收录（New HSK 1–6）\u003c/div>\u003cdiv class=\"studio-vocab-pop-sents\">\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"圣诞节🎄\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">\u003cspan class=\"studio-vocab-pop-hit\">圣诞节\u003c/span>🎄\u003c/span>\u003c/div>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"我们圣诞节放暑假\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">我们\u003cspan class=\"studio-vocab-pop-hit\">圣诞节\u003c/span>放暑假\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-3\">wǒ\u003c/span> \u003cspan class=\"py-tone-5\">men\u003c/span> \u003cspan class=\"py-tone-4\">shèng\u003c/span> \u003cspan class=\"py-tone-4\">dàn\u003c/span> \u003cspan class=\"py-tone-2\">jié\u003c/span> \u003cspan class=\"py-tone-4\">fàng\u003c/span> \u003cspan class=\"py-tone-3\">shǔ\u003c/span> \u003cspan class=\"py-tone-4\">jià\u003c/span>\u003c/div>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"我圣诞节也放假。\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">我\u003cspan class=\"studio-vocab-pop-hit\">圣诞节\u003c/span>也放假。\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-3\">wǒ\u003c/span> \u003cspan class=\"py-tone-4\">shèng\u003c/span> \u003cspan class=\"py-tone-4\">dàn\u003c/span> \u003cspan class=\"py-tone-2\">jié\u003c/span> \u003cspan class=\"py-tone-3\">yě\u003c/span> \u003cspan class=\"py-tone-4\">fàng\u003c/span> \u003cspan class=\"py-tone-4\">jià\u003c/span>\u003c/div>\u003c/div>\u003c/div>","历史":"\u003cdiv class=\"studio-vocab-pop-def\">\u003cspan class=\"studio-vocab-pop-level\">HSK 3\u003c/span>\u003cspan class=\"studio-vocab-pop-meta\">lìshǐ · noun\u003c/span>\u003cspan class=\"studio-vocab-pop-en\">history\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sents\">\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"### 历史\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">### \u003cspan class=\"studio-vocab-pop-hit\">历史\u003c/span>\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-4\">lì\u003c/span> \u003cspan class=\"py-tone-3\">shǐ\u003c/span>\u003c/div>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"悉尼有两百多年的历史。\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">悉尼有两百多年的\u003cspan class=\"studio-vocab-pop-hit\">历史\u003c/span>。\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-1\">xī\u003c/span> \u003cspan class=\"py-tone-2\">ní\u003c/span> \u003cspan class=\"py-tone-3\">yǒu\u003c/span> \u003cspan class=\"py-tone-3\">liǎng\u003c/span> \u003cspan class=\"py-tone-3\">bǎi\u003c/span> \u003cspan class=\"py-tone-1\">duō\u003c/span> \u003cspan class=\"py-tone-2\">nián\u003c/span> \u003cspan class=\"py-tone-5\">de\u003c/span> \u003cspan class=\"py-tone-4\">lì\u003c/span> \u003cspan class=\"py-tone-3\">shǐ\u003c/span>\u003c/div>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"一千多年的历史。\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">一千多年的\u003cspan class=\"studio-vocab-pop-hit\">历史\u003c/span>。\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-4\">yì\u003c/span> \u003cspan class=\"py-tone-1\">qiān\u003c/span> \u003cspan class=\"py-tone-1\">duō\u003c/span> \u003cspan class=\"py-tone-2\">nián\u003c/span> \u003cspan class=\"py-tone-5\">de\u003c/span> \u003cspan class=\"py-tone-4\">lì\u003c/span> \u003cspan class=\"py-tone-3\">shǐ\u003c/span>\u003c/div>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"学习历史？\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">学习\u003cspan class=\"studio-vocab-pop-hit\">历史\u003c/span>？\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-2\">xué\u003c/span> \u003cspan class=\"py-tone-2\">xí\u003c/span> \u003cspan class=\"py-tone-4\">lì\u003c/span> \u003cspan class=\"py-tone-3\">shǐ\u003c/span>\u003c/div>\u003c/div>\u003c/div>","土木工程":"\u003cdiv class=\"studio-vocab-pop-def studio-vocab-pop-miss\">未收录（New HSK 1–6）\u003c/div>\u003cdiv class=\"studio-vocab-pop-sents\">\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"土木工程  建筑史\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">\u003cspan class=\"studio-vocab-pop-hit\">土木工程\u003c/span>  建筑史\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-3\">tǔ\u003c/span> \u003cspan class=\"py-tone-4\">mù\u003c/span> \u003cspan class=\"py-tone-1\">gōng\u003c/span> \u003cspan class=\"py-tone-2\">chéng\u003c/span> \u003cspan class=\"py-tone-4\">jiàn\u003c/span> \u003cspan class=\"py-tone-4\">zhù\u003c/span> \u003cspan class=\"py-tone-3\">shǐ\u003c/span>\u003c/div>\u003c/div>\u003c/div>","建筑":"\u003cdiv class=\"studio-vocab-pop-def\">\u003cspan class=\"studio-vocab-pop-level\">HSK 5\u003c/span>\u003cspan class=\"studio-vocab-pop-meta\">jiànzhù · verb、noun\u003c/span>\u003cspan class=\"studio-vocab-pop-en\">to build; building, architecture\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sents\">\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"土木工程  建筑史\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">土木工程  \u003cspan class=\"studio-vocab-pop-hit\">建筑\u003c/span>史\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-3\">tǔ\u003c/span> \u003cspan class=\"py-tone-4\">mù\u003c/span> \u003cspan class=\"py-tone-1\">gōng\u003c/span> \u003cspan class=\"py-tone-2\">chéng\u003c/span> \u003cspan class=\"py-tone-4\">jiàn\u003c/span> \u003cspan class=\"py-tone-4\">zhù\u003c/span> \u003cspan class=\"py-tone-3\">shǐ\u003c/span>\u003c/div>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"对建筑史(architecture history) 有兴趣(interest) 吗？\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">对\u003cspan class=\"studio-vocab-pop-hit\">建筑\u003c/span>史(architecture history) 有兴趣(interest) 吗？\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-4\">duì\u003c/span> \u003cspan class=\"py-tone-4\">jiàn\u003c/span> \u003cspan class=\"py-tone-4\">zhù\u003c/span> \u003cspan class=\"py-tone-3\">shǐ\u003c/span> \u003cspan class=\"py-tone-3\">yǒu\u003c/span> \u003cspan class=\"py-tone-4\">xìng\u003c/span> \u003cspan class=\"py-tone-4\">qù\u003c/span> \u003cspan class=\"py-tone-5\">ma\u003c/span>\u003c/div>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"中国传统建筑？\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">中国传统\u003cspan class=\"studio-vocab-pop-hit\">建筑\u003c/span>？\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-1\">zhōng\u003c/span> \u003cspan class=\"py-tone-2\">guó\u003c/span> \u003cspan class=\"py-tone-2\">chuán\u003c/span> \u003cspan class=\"py-tone-3\">tǒng\u003c/span> \u003cspan class=\"py-tone-4\">jiàn\u003c/span> \u003cspan class=\"py-tone-4\">zhù\u003c/span>\u003c/div>\u003c/div>\u003c/div>","塔":"\u003cdiv class=\"studio-vocab-pop-def\">\u003cspan class=\"studio-vocab-pop-level\">HSK 6\u003c/span>\u003cspan class=\"studio-vocab-pop-meta\">tǎ · 名\u003c/span>\u003cspan class=\"studio-vocab-pop-en\">pagoda\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-sents\">\u003cdiv class=\"studio-vocab-pop-sent\">\u003cdiv class=\"studio-vocab-pop-sent-line\">\u003cbutton type=\"button\" class=\"studio-vocab-pop-play\" title=\"Play\" data-say=\"首尔塔\">▶\u003c/button>\u003cspan class=\"studio-vocab-pop-sent-text\">首尔\u003cspan class=\"studio-vocab-pop-hit\">塔\u003c/span>\u003c/span>\u003c/div>\u003cdiv class=\"studio-vocab-pop-py\">\u003cspan class=\"py-tone-3\">shǒu\u003c/span> \u003cspan class=\"py-tone-3\">ěr\u003c/span> \u003cspan class=\"py-tone-3\">tǎ\u003c/span>\u003c/div>\u003c/div>\u003c/div>"};
+(function () {
+  var info = window.NOTE_VOCAB_INFO || {};
+  var pop = document.createElement('div');
+  pop.className = 'note-hover-pop';
+  pop.hidden = true;
+  document.body.appendChild(pop);
+  var target = null, timer = 0;
+  function cancel(){ if (timer){ clearTimeout(timer); timer = 0; } }
+  function hide(){ cancel(); pop.hidden = true; target = null; }
+  function schedule(){
+    cancel();
+    timer = setTimeout(function () {
+      timer = 0;
+      if (pop.matches(':hover')) return;
+      if (document.querySelector('.studio-vocab-hit:hover, .note-vocab-chip:hover')) return;
+      hide();
+    }, 180);
+  }
+  function show(el, word) {
+    var html = info[word];
+    if (!html) return;
+    target = el;
+    pop.innerHTML = html;
+    pop.hidden = false;
+    var rect = el.getBoundingClientRect();
+    var w = pop.offsetWidth, h = pop.offsetHeight;
+    var left = Math.max(4, Math.min(rect.left, window.innerWidth - w - 4));
+    var top = rect.bottom + 6;
+    if (top + h > window.innerHeight - 4) top = Math.max(4, rect.top - h - 6);
+    pop.style.left = left + 'px';
+    pop.style.top = top + 'px';
+  }
+  function hitOf(e) {
+    if (!e.target || !e.target.closest) return null;
+    var hit = e.target.closest('.studio-vocab-hit');
+    if (hit) return { el: hit, word: hit.getAttribute('data-word') || hit.textContent || '' };
+    var chip = e.target.closest('.note-vocab-chip');
+    if (chip) return { el: chip, word: chip.getAttribute('data-word') || chip.textContent || '' };
+    return null;
+  }
+  document.addEventListener('mouseover', function (e) {
+    var h = hitOf(e);
+    if (!h) return;
+    cancel();
+    if (target !== h.el || pop.hidden) show(h.el, h.word);
+  });
+  document.addEventListener('mouseout', function (e) {
+    var h = hitOf(e);
+    if (!h) return;
+    if (e.relatedTarget && h.el.contains(e.relatedTarget)) return;
+    schedule();
+  });
+  pop.addEventListener('mouseenter', cancel);
+  pop.addEventListener('mouseleave', schedule);
+  document.addEventListener('scroll', hide, true);
+  window.addEventListener('resize', hide);
+  function playSpeech(txt) {
+    var clean = String(txt || '').replace(/[^\u3400-\u9fff\uf900-\ufaff，。！？、；：,.!?;:"'“”‘’（）()《》〈〉…—·\s]/gu, ' ').trim();
+    if (!clean || !('speechSynthesis' in window)) return;
+    try { window.speechSynthesis.cancel(); } catch (err) {}
+    var u = new SpeechSynthesisUtterance(clean);
+    u.lang = 'zh-CN'; u.rate = 1; u.pitch = 1;
+    window.speechSynthesis.speak(u);
+  }
+  function fallbackCopy(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (err) {}
+    document.body.removeChild(ta);
+    done();
+  }
+  function copyVocab(btn) {
+    var words = [];
+    var chips = document.querySelectorAll('.note-vocab-chip');
+    for (var i = 0; i < chips.length; i++) {
+      var w = chips[i].getAttribute('data-word') || '';
+      if (w) words.push(w);
+    }
+    var text = words.join('、');
+    if (!text) return;
+    var done = function(){
+      btn.textContent = '已复制';
+      btn.classList.add('copied');
+      setTimeout(function(){ btn.textContent = '复制'; btn.classList.remove('copied'); }, 1200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text, done); });
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+  document.addEventListener('click', function (e) {
+    if (!e.target || !e.target.closest) return;
+    var copyBtn = e.target.closest('.note-vocab-copy');
+    if (copyBtn){
+      e.preventDefault();
+      copyVocab(copyBtn);
+      return;
+    }
+    var chip = e.target.closest('.note-vocab-chip');
+    if (chip){
+      var sel = window.getSelection && window.getSelection();
+      if (sel && !sel.isCollapsed) return;
+      playSpeech(chip.getAttribute('data-word') || chip.textContent || '');
+      return;
+    }
+    var btn = e.target.closest('.studio-vocab-pop-play');
+    if (!btn) return;
+    e.preventDefault();
+    playSpeech(btn.getAttribute('data-say') || '');
+  });
+})();
+</script>
+</body>
+</html>
