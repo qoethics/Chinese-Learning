@@ -32,9 +32,13 @@ if (location.protocol !== 'file:') {
     background: linear-gradient(100deg, #ef9cb4 0%, #a793e6 48%, #6fc7ab 100%);
     -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
   .hero .sub { margin: 0; font-size: .8rem; letter-spacing: .05em; color: #a49dba; }
-  .hero .back { display: inline-block; margin-top: .9rem; font-size: .78rem; color: #7a6bb5;
+  .hero .hero-actions { display: flex; justify-content: center; align-items: center; gap: .8rem; margin-top: .9rem; flex-wrap: wrap; }
+  .hero .back { display: inline-block; font-size: .78rem; color: #7a6bb5;
     text-decoration: none; border-bottom: 1px dashed #c9c1dd; }
   .hero .back:hover { color: #a793e6; border-bottom-color: #a793e6; }
+  .lang-btn { border: 1px solid #e5def3; background: #fff; color: #5b5672; border-radius: 999px;
+    padding: 3px 12px; font-size: .74rem; cursor: pointer; font-family: inherit; }
+  .lang-btn:hover { background: #f4eefe; border-color: #bfaee9; }
   .vocab-list { display: grid; gap: .7rem; margin-top: 1.4rem; }
   .v-row { display: grid; grid-template-columns: 132px minmax(0, 1fr) 220px; gap: .4rem 1.1rem; align-items: start;
     padding: .8rem 1rem; border-radius: 16px; background: rgba(255,255,255,.88);
@@ -197,17 +201,20 @@ if (location.protocol !== 'file:') {
 <body>
 <div class="page">
   <header class="hero">
-    <h1>Jessica · 生词总表</h1>
-    <p class="sub">19 个生词 · 来自 1 篇笔记</p>
-    <a class="back" href="index.html">← 回到学生页面</a>
+    <h1><span id="studentName">Jessica</span> · <span data-i18n="vocabTitle">生词总表</span></h1>
+    <p class="sub"><span>19</span> <span data-i18n="wordsUnit">个生词</span> · <span data-i18n="fromPrefix">来自</span> <span>1</span> <span data-i18n="notesUnit">篇笔记</span></p>
+    <div class="hero-actions">
+      <a class="back" href="index.html" data-i18n="backLink">← 回到学生页面</a>
+      <button type="button" class="lang-btn" id="langBtn">🌐 English</button>
+    </div>
   </header>
-  <div class="count-mode" id="countModeBar"><span class="cm-label">复习次数显示</span><button type="button" class="cm-btn active" data-cm="today">今日</button><button type="button" class="cm-btn" data-cm="all">永久</button></div>
+  <div class="count-mode" id="countModeBar"><span class="cm-label" data-i18n="countModeLabel">复习次数显示</span><button type="button" class="cm-btn active" data-cm="today" data-i18n="todayBtn">今日</button><button type="button" class="cm-btn" data-cm="all" data-i18n="allBtn">永久</button></div>
   <section id="memoryChart" class="mchart"></section>
   <div class="vocab-filter" id="vocabFilter" hidden></div>
   <div class="vocab-head" id="vocabHead">
-    <div class="vhead-col"><span>汉字 / 拼音</span><button type="button" class="shadow-btn" data-col="word">👁 Shadow</button></div>
-    <div class="vhead-col"><span>释义</span><button type="button" class="shadow-btn" data-col="defs">👁 Shadow</button></div>
-    <div class="vhead-col vhead-meta"><span>记录</span></div>
+    <div class="vhead-col"><span data-i18n="colWord">汉字 / 拼音</span><button type="button" class="shadow-btn" data-col="word">👁 Shadow</button></div>
+    <div class="vhead-col"><span data-i18n="colDefs">释义</span><button type="button" class="shadow-btn" data-col="defs">👁 Shadow</button></div>
+    <div class="vhead-col vhead-meta"><span data-i18n="colMeta">记录</span></div>
   </div>
     <div class="vocab-list">
       <article class="v-row" data-vocab-word="香港">
@@ -215,7 +222,7 @@ if (location.protocol !== 'file:') {
           <div class="v-word">香港</div>
           <div class="v-pinyin"><span class="tone-1">xiāng</span> <span class="tone-3">gǎng</span></div>
         </div>
-        <div class="v-defs v-col-defs"><div class="v-def v-miss">未收录</div>
+        <div class="v-defs v-col-defs"><div class="v-def v-miss"><span data-i18n="missDef">未收录</span></div>
           <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》 ×4</a></div></div>
         <div class="v-meta">
           <div class="v-ticks" data-ticks-word="香港"><span class="vtick" data-slot="0"></span><span class="vtick" data-slot="1"></span><span class="vtick" data-slot="2"></span><span class="vtick" data-slot="3"></span><span class="vtick" data-slot="4"></span><span class="vtick" data-slot="5"></span></div>
@@ -248,7 +255,7 @@ if (location.protocol !== 'file:') {
           <div class="v-word">维多利亚港</div>
           <div class="v-pinyin"><span class="tone-2">wéi</span> <span class="tone-1">duō</span> <span class="tone-4">lì</span> <span class="tone-4">yà</span> <span class="tone-3">gǎng</span></div>
         </div>
-        <div class="v-defs v-col-defs"><div class="v-def v-miss">未收录</div>
+        <div class="v-defs v-col-defs"><div class="v-def v-miss"><span data-i18n="missDef">未收录</span></div>
           <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》</a></div></div>
         <div class="v-meta">
           <div class="v-ticks" data-ticks-word="维多利亚港"><span class="vtick" data-slot="0"></span><span class="vtick" data-slot="1"></span><span class="vtick" data-slot="2"></span><span class="vtick" data-slot="3"></span><span class="vtick" data-slot="4"></span><span class="vtick" data-slot="5"></span></div>
@@ -281,7 +288,7 @@ if (location.protocol !== 'file:') {
           <div class="v-word">煲仔饭</div>
           <div class="v-pinyin"><span class="tone-1">bāo</span> <span class="tone-3">zǎi</span> <span class="tone-4">fàn</span></div>
         </div>
-        <div class="v-defs v-col-defs"><div class="v-def v-miss">未收录</div>
+        <div class="v-defs v-col-defs"><div class="v-def v-miss"><span data-i18n="missDef">未收录</span></div>
           <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》</a></div></div>
         <div class="v-meta">
           <div class="v-ticks" data-ticks-word="煲仔饭"><span class="vtick" data-slot="0"></span><span class="vtick" data-slot="1"></span><span class="vtick" data-slot="2"></span><span class="vtick" data-slot="3"></span><span class="vtick" data-slot="4"></span><span class="vtick" data-slot="5"></span></div>
@@ -314,7 +321,7 @@ if (location.protocol !== 'file:') {
           <div class="v-word">炸鸡</div>
           <div class="v-pinyin"><span class="tone-4">zhà</span> <span class="tone-1">jī</span></div>
         </div>
-        <div class="v-defs v-col-defs"><div class="v-def v-miss">未收录</div>
+        <div class="v-defs v-col-defs"><div class="v-def v-miss"><span data-i18n="missDef">未收录</span></div>
           <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》</a></div></div>
         <div class="v-meta">
           <div class="v-ticks" data-ticks-word="炸鸡"><span class="vtick" data-slot="0"></span><span class="vtick" data-slot="1"></span><span class="vtick" data-slot="2"></span><span class="vtick" data-slot="3"></span><span class="vtick" data-slot="4"></span><span class="vtick" data-slot="5"></span></div>
@@ -325,7 +332,7 @@ if (location.protocol !== 'file:') {
           <div class="v-word">高楼</div>
           <div class="v-pinyin"><span class="tone-1">gāo</span> <span class="tone-2">lóu</span></div>
         </div>
-        <div class="v-defs v-col-defs"><div class="v-def v-miss">未收录</div>
+        <div class="v-defs v-col-defs"><div class="v-def v-miss"><span data-i18n="missDef">未收录</span></div>
           <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》 ×2</a></div></div>
         <div class="v-meta">
           <div class="v-ticks" data-ticks-word="高楼"><span class="vtick" data-slot="0"></span><span class="vtick" data-slot="1"></span><span class="vtick" data-slot="2"></span><span class="vtick" data-slot="3"></span><span class="vtick" data-slot="4"></span><span class="vtick" data-slot="5"></span></div>
@@ -369,7 +376,7 @@ if (location.protocol !== 'file:') {
           <div class="v-word">圣诞节</div>
           <div class="v-pinyin"><span class="tone-4">shèng</span> <span class="tone-4">dàn</span> <span class="tone-2">jié</span></div>
         </div>
-        <div class="v-defs v-col-defs"><div class="v-def v-miss">未收录</div>
+        <div class="v-defs v-col-defs"><div class="v-def v-miss"><span data-i18n="missDef">未收录</span></div>
           <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》 ×3</a></div></div>
         <div class="v-meta">
           <div class="v-ticks" data-ticks-word="圣诞节"><span class="vtick" data-slot="0"></span><span class="vtick" data-slot="1"></span><span class="vtick" data-slot="2"></span><span class="vtick" data-slot="3"></span><span class="vtick" data-slot="4"></span><span class="vtick" data-slot="5"></span></div>
@@ -391,7 +398,7 @@ if (location.protocol !== 'file:') {
           <div class="v-word">土木工程</div>
           <div class="v-pinyin"><span class="tone-3">tǔ</span> <span class="tone-4">mù</span> <span class="tone-1">gōng</span> <span class="tone-2">chéng</span></div>
         </div>
-        <div class="v-defs v-col-defs"><div class="v-def v-miss">未收录</div>
+        <div class="v-defs v-col-defs"><div class="v-def v-miss"><span data-i18n="missDef">未收录</span></div>
           <div class="v-src">来源：<a href="./%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html" title="2026年12月17日">《香港》</a></div></div>
         <div class="v-meta">
           <div class="v-ticks" data-ticks-word="土木工程"><span class="vtick" data-slot="0"></span><span class="vtick" data-slot="1"></span><span class="vtick" data-slot="2"></span><span class="vtick" data-slot="3"></span><span class="vtick" data-slot="4"></span><span class="vtick" data-slot="5"></span></div>
@@ -424,9 +431,9 @@ if (location.protocol !== 'file:') {
 <div class="congrats-overlay" id="congratsPop" hidden>
   <div class="congrats-card">
     <div class="congrats-emoji">🎉</div>
-    <div class="congrats-title">恭喜你！</div>
-    <div class="congrats-text">这批单词全部复习了一次！</div>
-    <button type="button" class="congrats-close" id="congratsClose">好的</button>
+    <div class="congrats-title" data-i18n="congratsTitle">恭喜你！</div>
+    <div class="congrats-text" data-i18n="congratsText">这批单词全部复习了一次！</div>
+    <button type="button" class="congrats-close" id="congratsClose" data-i18n="congratsOk">好的</button>
   </div>
 </div>
 <script>
@@ -438,6 +445,120 @@ if (location.protocol !== 'file:') {
   var INTERVALS = [1, 2, 4, 7, 15, 30];
   var COLORS = ['#ef9cb4', '#a793e6', '#6fc7ab', '#7ea9e0', '#f2a882', '#f7d98a', '#8fd8bd', '#c7a6e8', '#e89bb7', '#93c99f'];
   var PLOT_H = 180;
+  var LANG_KEY = 'hsk.vocab.lang.v1';
+  var lang = 'zh';
+  try { lang = localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'zh'; } catch (e) { lang = 'zh'; }
+  var I18N = {
+    zh: {
+      vocabTitle: '生词总表', wordsUnit: '个生词', fromPrefix: '来自', notesUnit: '篇笔记',
+      backLink: '← 回到学生页面', countModeLabel: '复习次数显示', todayBtn: '今日', allBtn: '永久',
+      colWord: '汉字 / 拼音', colDefs: '释义', colMeta: '记录', emptyVocab: '还没有带生词表的笔记', missDef: '未收录',
+      congratsTitle: '恭喜你！', congratsText: '这批单词全部复习了一次！', congratsOk: '好的',
+      chartTitle: '📈 艾宾浩斯复习计划',
+      chartSub: '未来 30 天 · 复习节点 1 / 2 / 4 / 7 / 15 / 30 天 · x 轴：距今天数 · 今天 {d}',
+      noDatedNotes: '还没有带日期的笔记',
+      noFutureReview: '未来 30 天没有复习安排',
+      legendItem: '《{t}》 · {d} · {n} 词',
+      chartTip: '《{t}》 · 第 {n} 天复习 · {d} · {c} 词',
+      colTitle: '{d} · {n} 词',
+      todayShort: '今天',
+      dayEmpty: '这天没有单词',
+      gamesTitle: '🎮 复习游戏',
+      restart: '重新开始',
+      modePairs: '搭配', modePairsSub: 'Match',
+      modeFill: '填空', modeFillSub: 'Fill Blank',
+      modeMole: '打地鼠', modeMoleSub: 'Whack-a-Mole',
+      modeMemory: '记忆配对', modeMemorySub: 'Memory',
+      fillEmpty: '这批单词没有可用的例句',
+      detailHead: '📅 {d}{suffix} · 共 {n} 词',
+      detailToday: '（今天）',
+      detailInDays: '（距今天 {n} 天）',
+      batchTitle: '《{t}》 · 第 {n} 天复习 · {c} 词',
+      filterBar: '只显示 {d} 的 {n} 个单词',
+      showAll: '显示全部',
+      counterZeroToday: '今日 0 次：{n} 词',
+      counterZeroAll: '累计 0 次：{n} 词',
+      counterOther: '其它：{n} 词',
+      counterTotal: '共 {n} 词',
+      tickReviewed: '已复习：{d}',
+      tickHint: '点击打勾 / 取消',
+      pairsQ: '🔤 把 “{w}” 和英文意思配对',
+      pairsOk: '✅ 答对了！{w} = {e}',
+      pairsBad: '❌ 错了。{w} = {e}',
+      fillQ: '✏️ 选词填空',
+      fillOk: '✅ 答对了！“{w}”',
+      fillBad: '❌ 错了。正确答案：“{w}”',
+      moleTarget: '🐹 找出拼音：',
+      moleOk: '✅ 答对了！',
+      moleBad: '❌ 错了',
+      memQ: '🧠 把拼音和英文配对',
+      memStatus: '已配对 {m} / {t}',
+      memWin: '🎉 全部配对完成！'
+    },
+    en: {
+      vocabTitle: 'Vocabulary List', wordsUnit: 'words', fromPrefix: 'from', notesUnit: 'notes',
+      backLink: '← Back to student page', countModeLabel: 'Show review count', todayBtn: 'Today', allBtn: 'All time',
+      colWord: 'Word / Pinyin', colDefs: 'Meaning', colMeta: 'Record', emptyVocab: 'No notes with vocabulary yet', missDef: 'Not in dictionary',
+      congratsTitle: 'Congratulations!', congratsText: 'You reviewed every word in this batch at least once!', congratsOk: 'OK',
+      chartTitle: '📈 Ebbinghaus Review Plan',
+      chartSub: 'Next 30 days · intervals 1 / 2 / 4 / 7 / 15 / 30 days · x: days from today · today {d}',
+      noDatedNotes: 'No dated notes yet',
+      noFutureReview: 'No reviews scheduled in the next 30 days',
+      legendItem: '《{t}》 · {d} · {n} words',
+      chartTip: '《{t}》 · Day {n} review · {d} · {c} words',
+      colTitle: '{d} · {n} words',
+      todayShort: 'Today',
+      dayEmpty: 'No words for this day',
+      gamesTitle: '🎮 Review Games',
+      restart: 'Restart',
+      modePairs: 'Match', modePairsSub: '',
+      modeFill: 'Fill in the blank', modeFillSub: '',
+      modeMole: 'Whack-a-Mole', modeMoleSub: '',
+      modeMemory: 'Memory', modeMemorySub: '',
+      fillEmpty: 'No example sentences for this batch',
+      detailHead: '📅 {d}{suffix} · {n} words',
+      detailToday: ' (Today)',
+      detailInDays: ' (in {n} days)',
+      batchTitle: '《{t}》 · Day {n} review · {c} words',
+      filterBar: 'Showing {n} words from {d}',
+      showAll: 'Show all',
+      counterZeroToday: 'Today 0×: {n} words',
+      counterZeroAll: 'All-time 0×: {n} words',
+      counterOther: 'Other: {n} words',
+      counterTotal: 'Total: {n} words',
+      tickReviewed: 'Reviewed: {d}',
+      tickHint: 'Click to tick / untick',
+      pairsQ: '🔤 Match “{w}” with its English meaning',
+      pairsOk: '✅ Correct! {w} = {e}',
+      pairsBad: '❌ Wrong. {w} = {e}',
+      fillQ: '✏️ Fill in the blank',
+      fillOk: '✅ Correct! “{w}”',
+      fillBad: '❌ Wrong. Correct: “{w}”',
+      moleTarget: '🐹 Find the pinyin for:',
+      moleOk: '✅ Correct!',
+      moleBad: '❌ Wrong',
+      memQ: '🧠 Match pinyin ↔ English',
+      memStatus: 'Matched {m} / {t}',
+      memWin: '🎉 All matched!'
+    }
+  };
+  function t(key, vars) {
+    var s = (I18N[lang] && I18N[lang][key]);
+    if (s == null) s = I18N.zh[key];
+    if (s == null) s = key;
+    if (vars) s = s.replace(/\{(\w+)\}/g, function (_, k) { return vars[k] == null ? '' : String(vars[k]); });
+    return s;
+  }
+  function applyStaticLang() {
+    var els = document.querySelectorAll('[data-i18n]');
+    for (var i = 0; i < els.length; i++) els[i].textContent = t(els[i].getAttribute('data-i18n'));
+    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+    var lb = document.getElementById('langBtn');
+    if (lb) lb.textContent = lang === 'en' ? '🌐 中文' : '🌐 English';
+    var stu = document.getElementById('studentName');
+    var nm = stu ? stu.textContent : '';
+    document.title = (nm ? nm + ' · ' : '') + t('vocabTitle');
+  }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
@@ -454,7 +575,11 @@ if (location.protocol !== 'file:') {
     x.setDate(x.getDate() + n);
     return x;
   }
-  function fmtDate(d) { return (d.getMonth() + 1) + '月' + d.getDate() + '日'; }
+  var MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function fmtDate(d) {
+    if (lang === 'en') return MONTHS_EN[d.getMonth()] + ' ' + d.getDate();
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日';
+  }
   var CORRECT_KEY = 'hsk.vocab.correct.v1';
   var TODAY_KEY = 'hsk.vocab.correct.today.v1';
   var TICKS_KEY = 'hsk.vocab.ticks.v1';
@@ -476,6 +601,26 @@ if (location.protocol !== 'file:') {
     saveTicks();
     syncTicksDisplay();
   }
+  function sortByTodayTick(container, selector, wordAttr) {
+    if (!container) return;
+    var items = Array.prototype.slice.call(container.querySelectorAll(selector));
+    var ds = todayStr();
+    items.forEach(function (el, idx) {
+      if (!el.hasAttribute('data-order')) el.setAttribute('data-order', String(idx));
+    });
+    items.sort(function (a, b) {
+      var at = getTickSlots(a.getAttribute(wordAttr)).indexOf(ds) >= 0 ? 1 : 0;
+      var bt = getTickSlots(b.getAttribute(wordAttr)).indexOf(ds) >= 0 ? 1 : 0;
+      if (at !== bt) return at - bt;
+      return Number(a.getAttribute('data-order')) - Number(b.getAttribute('data-order'));
+    });
+    items.forEach(function (el) { container.appendChild(el); });
+  }
+  function sortTickedToday() {
+    sortByTodayTick(document.querySelector('.vocab-list'), '.v-row', 'data-vocab-word');
+    var groups = document.querySelectorAll('.mdetail-words');
+    for (var gi = 0; gi < groups.length; gi++) sortByTodayTick(groups[gi], '.mword', 'data-w');
+  }
   function syncTicksDisplay() {
     var hosts = document.querySelectorAll('[data-ticks-word]');
     for (var ti = 0; ti < hosts.length; ti++) {
@@ -484,8 +629,9 @@ if (location.protocol !== 'file:') {
       var boxes = hosts[ti].querySelectorAll('.vtick');
       for (var tj = 0; tj < boxes.length; tj++) boxes[tj].classList.toggle('on', !!slots[tj]);
       var dates = slots.filter(function (x) { return !!x; });
-      hosts[ti].setAttribute('title', dates.length ? ('已复习：' + dates.join('、')) : '点击打勾 / 取消');
+      hosts[ti].setAttribute('title', dates.length ? t('tickReviewed', {d: dates.join(lang === 'en' ? ', ' : '、')}) : t('tickHint'));
     }
+    sortTickedToday();
   }
   function tickWord(word) {
     if (!word) return;
@@ -539,10 +685,10 @@ if (location.protocol !== 'file:') {
     var zero = 0;
     game.words.forEach(function (w) { if (getShownCorrect(w.w) === 0) zero++; });
     var other = game.words.length - zero;
-    host.innerHTML = '<span class="dc-chip zero">' + (countMode === 'all' ? '累计' : '今日') +
-      ' 0 次：' + zero + ' 词</span>' +
-      '<span class="dc-chip other">其它：' + other + ' 词</span>' +
-      '<span class="dc-chip total">共 ' + game.words.length + ' 词</span>';
+    host.innerHTML = '<span class="dc-chip zero">' +
+      t(countMode === 'all' ? 'counterZeroAll' : 'counterZeroToday', {n: zero}) + '</span>' +
+      '<span class="dc-chip other">' + t('counterOther', {n: other}) + '</span>' +
+      '<span class="dc-chip total">' + t('counterTotal', {n: game.words.length}) + '</span>';
   }
   function syncCorrectDisplay() {
     var cmBtns = document.querySelectorAll('#countModeBar button[data-cm]');
@@ -600,18 +746,17 @@ if (location.protocol !== 'file:') {
   days.forEach(function (d) { if (d.total > max) max = d.total; });
   var legend = batches.map(function (b) {
     var d = parseDate(b.date);
-    return '<span class="mlegend-item"><i style="background:' + b.color + '"></i>《' + esc(b.title) + '》 · ' +
-      (d ? esc(fmtDate(d)) : '') + ' · ' + (Number(b.count) || 0) + ' 词</span>';
+    return '<span class="mlegend-item"><i style="background:' + b.color + '"></i>' +
+      t('legendItem', {t: esc(b.title), d: d ? esc(fmtDate(d)) : '', n: Number(b.count) || 0}) + '</span>';
   }).join('');
-  var head = '<div class="mchart-head"><span class="mchart-title">📈 艾宾浩斯复习计划</span>' +
-    '<span class="mchart-sub">未来 30 天 · 复习节点 1 / 2 / 4 / 7 / 15 / 30 天 · x 轴：距今天数 · 今天 ' +
-    esc(fmtDate(today)) + '</span></div>';
+  var head = '<div class="mchart-head"><span class="mchart-title">' + t('chartTitle') + '</span>' +
+    '<span class="mchart-sub">' + t('chartSub', {d: esc(fmtDate(today))}) + '</span></div>';
   if (!batches.length) {
-    root.innerHTML = head + '<div class="mchart-empty">还没有带日期的笔记</div>';
+    root.innerHTML = head + '<div class="mchart-empty">' + t('noDatedNotes') + '</div>';
     return;
   }
   if (!max) {
-    root.innerHTML = head + '<div class="mchart-empty">未来 30 天没有复习安排</div>' +
+    root.innerHTML = head + '<div class="mchart-empty">' + t('noFutureReview') + '</div>' +
       '<div class="mchart-legend">' + legend + '</div>';
     return;
   }
@@ -623,17 +768,17 @@ if (location.protocol !== 'file:') {
     d.items.forEach(function (it) {
       var cnt = Number(it.batch.count) || 0;
       var segPx = d.total ? cnt / d.total * barPx : 0;
-      var tip = '《' + it.batch.title + '》 · 第 ' + it.gap + ' 天复习 · ' + fmtDate(d.date) + ' · ' + cnt + ' 词';
+      var tip = t('chartTip', {t: it.batch.title, n: it.gap, d: fmtDate(d.date), c: cnt});
       segs += '<span class="mseg" style="height:' + segPx.toFixed(1) + 'px;background:' + it.batch.color +
         '" title="' + esc(tip) + '"></span>';
     });
-    var colTitle = fmtDate(d.date) + (d.total ? ' · ' + d.total + ' 词' : '');
+    var colTitle = d.total ? t('colTitle', {d: fmtDate(d.date), n: d.total}) : fmtDate(d.date);
     cols += '<div class="mcol' + (d.total ? ' clickable' : '') + '" data-day="' + i + '" title="' + esc(colTitle) + '">' +
       (barPx ? '<div class="mbar" style="height:' + barPx.toFixed(1) + 'px">' + segs + '</div>' : '') +
       '</div>';
   }
   var labels = days.map(function (d, di) {
-    return '<div class="mxlabel' + (di === 0 ? ' today' : '') + '">' + (di === 0 ? '今天' : di) + '</div>';
+    return '<div class="mxlabel' + (di === 0 ? ' today' : '') + '">' + (di === 0 ? t('todayShort') : di) + '</div>';
   }).join('');
   root.innerHTML = head +
     '<div class="mchart-body">' +
@@ -648,10 +793,10 @@ if (location.protocol !== 'file:') {
     '<div class="mchart-detail" id="mchartDetail"></div>';
   var detail = root.querySelector('#mchartDetail');
   var GAME_MODES = [
-    ['pairs', '🔤', '搭配', 'Match'],
-    ['fill', '✏️', '填空', 'Fill Blank'],
-    ['mole', '🐹', '打地鼠', 'Whack-a-Mole'],
-    ['memory', '🧠', '记忆配对', 'Memory']
+    ['pairs', '🔤', 'modePairs', 'modePairsSub'],
+    ['fill', '✏️', 'modeFill', 'modeFillSub'],
+    ['mole', '🐹', 'modeMole', 'modeMoleSub'],
+    ['memory', '🧠', 'modeMemory', 'modeMemorySub']
   ];
   var game = { day: -1, words: [], pairsWords: [], fillWords: [], mode: 'pairs', idx: 0, score: 0, answered: false, mole: null, mem: null };
   function shuffle(arr) {
@@ -696,7 +841,7 @@ if (location.protocol !== 'file:') {
   function renderGame() {
     var body = root.querySelector('#rgBody');
     if (!body) return;
-    if (!game.words.length) { body.innerHTML = '<div class="rg-empty">这天没有单词</div>'; updateGameStat(); return; }
+    if (!game.words.length) { body.innerHTML = '<div class="rg-empty">' + t('dayEmpty') + '</div>'; updateGameStat(); return; }
     if (game.mode === 'pairs') renderPairs(body);
     else if (game.mode === 'fill') renderFillGame(body);
     else if (game.mode === 'mole') renderMoleGame(body);
@@ -707,13 +852,15 @@ if (location.protocol !== 'file:') {
     var wrap = root.querySelector('#reviewGames');
     if (!wrap) return;
     var btns = GAME_MODES.map(function (m) {
+      var sub = t(m[3]);
       return '<button type="button" class="rg-btn' + (game.mode === m[0] ? ' active' : '') +
-        '" data-game="' + m[0] + '"><span>' + m[1] + '</span>' + m[2] + '<small>' + m[3] + '</small></button>';
+        '" data-game="' + m[0] + '"><span>' + m[1] + '</span>' + t(m[2]) +
+        (sub ? '<small>' + sub + '</small>' : '') + '</button>';
     }).join('');
-    wrap.innerHTML = '<div class="rg-head"><span class="rg-title">🎮 复习游戏</span>' +
+    wrap.innerHTML = '<div class="rg-head"><span class="rg-title">' + t('gamesTitle') + '</span>' +
       '<span class="rg-stat"><span id="rgCounter"></span>' +
       '<span class="rg-score">🏆 <b id="rgScore">0</b></span>' +
-      '<button type="button" class="rg-reset" id="rgReset" title="重新开始">⟳</button></span></div>' +
+      '<button type="button" class="rg-reset" id="rgReset" title="' + esc(t('restart')) + '">⟳</button></span></div>' +
       '<div class="rg-menu">' + btns + '</div>' +
       '<div class="rg-body" id="rgBody"></div>' +
       '<div class="rg-feedback" id="rgFeedback"></div>';
@@ -739,7 +886,7 @@ if (location.protocol !== 'file:') {
     var item = game.pairsWords[game.idx % game.pairsWords.length];
     var others = shuffle(game.words.filter(function (w) { return w.w !== item.w; })).slice(0, 3);
     var opts = shuffle([item].concat(others));
-    var html = '<div class="rg-q">🔤 Match “' + esc(item.w) + '” with its English meaning</div>' +
+    var html = '<div class="rg-q">' + esc(t('pairsQ', {w: item.w})) + '</div>' +
       '<div class="rg-word">' + esc(item.w) + '<span class="rg-py">' + esc(item.p) + '</span></div>' +
       '<div class="rg-options">';
     for (var i = 0; i < opts.length; i++) {
@@ -757,7 +904,7 @@ if (location.protocol !== 'file:') {
           this.classList.add('correct');
           game.score++;
           bumpCorrect(item.w);
-          rgFeedback('✅ Correct! ' + item.w + ' = ' + (item.en || item.w), 'ok');
+          rgFeedback(t('pairsOk', {w: item.w, e: item.en || item.w}), 'ok');
           updateGameStat();
           setTimeout(function () {
             game.answered = false;
@@ -767,7 +914,7 @@ if (location.protocol !== 'file:') {
           }, 650);
         } else {
           this.classList.add('wrong');
-          rgFeedback('❌ Wrong. ' + item.w + ' = ' + (item.en || item.w), 'bad');
+          rgFeedback(t('pairsBad', {w: item.w, e: item.en || item.w}), 'bad');
         }
       });
     }
@@ -805,14 +952,14 @@ if (location.protocol !== 'file:') {
   function renderFillGame(body) {
     var pool = game.fillWords;
     if (!pool.length) {
-      body.innerHTML = '<div class="rg-empty">这批单词没有可用的例句</div>';
+      body.innerHTML = '<div class="rg-empty">' + t('fillEmpty') + '</div>';
       return;
     }
     var item = pool[game.idx % pool.length];
     var others = shuffle(game.words.filter(function (w) { return w.w !== item.w; })).slice(0, 3);
     var opts = shuffle([item].concat(others));
     var sentHtml = renderFillSentence(item.s, item.sp, item.w);
-    var html = '<div class="rg-q">✏️ Fill in the blank</div>' +
+    var html = '<div class="rg-q">' + t('fillQ') + '</div>' +
       '<div class="rg-fill-sent">' + sentHtml + '</div>' +
       '<div class="rg-options">';
     for (var i = 0; i < opts.length; i++) {
@@ -830,7 +977,7 @@ if (location.protocol !== 'file:') {
           this.classList.add('correct');
           game.score++;
           bumpCorrect(item.w);
-          rgFeedback('✅ Correct! “' + item.w + '”', 'ok');
+          rgFeedback(t('fillOk', {w: item.w}), 'ok');
           updateGameStat();
           setTimeout(function () {
             game.answered = false;
@@ -840,7 +987,7 @@ if (location.protocol !== 'file:') {
           }, 700);
         } else {
           this.classList.add('wrong');
-          rgFeedback('❌ Wrong. Correct: “' + item.w + '”', 'bad');
+          rgFeedback(t('fillBad', {w: item.w}), 'bad');
         }
       });
     }
@@ -871,7 +1018,8 @@ if (location.protocol !== 'file:') {
   }
   function renderMoleGame(body) {
     var m = ensureMole();
-    body.innerHTML = '<div class="rg-mole-target">🐹 Find the pinyin for: <strong>' + esc(m.target.en || m.target.w) + '</strong></div>' +
+    body.innerHTML = '<div class="rg-mole-target">' + esc(t('moleTarget')) +
+      ' <strong>' + esc(m.target.en || m.target.w) + '</strong></div>' +
       '<div class="rg-mole-grid">' + m.cells.map(function (w, i) {
         return '<div class="rg-mole-cell" data-i="' + i + '"><span class="rg-mole-word">' +
           renderWordRuby(w.w, w.t) + '</span></div>';
@@ -886,12 +1034,12 @@ if (location.protocol !== 'file:') {
           hitEl.classList.add('hit');
           m.correct++;
           bumpCorrect(m.target.w);
-          rgFeedback('✅ Correct!', 'ok');
+          rgFeedback(t('moleOk'), 'ok');
           updateGameStat();
           setTimeout(function () {
             hitEl.classList.remove('hit');
             var avail = m.cells.filter(function (c) { return c.w !== m.target.w; })
-              .sort(function (a, b) { return getCorrect(a.w) - getCorrect(b.w); });
+              .sort(function (a, b) { return getCorrectAll(a.w) - getCorrectAll(b.w); });
             m.target = avail.length ? avail[0] : m.cells[0];
             rgFeedback('');
             renderMoleGame(body);
@@ -901,7 +1049,7 @@ if (location.protocol !== 'file:') {
           var missEl = this;
           missEl.classList.add('miss');
           m.wrong++;
-          rgFeedback('❌ Wrong', 'bad');
+          rgFeedback(t('moleBad'), 'bad');
           updateGameStat();
           setTimeout(function () { missEl.classList.remove('miss'); }, 400);
         }
@@ -922,14 +1070,15 @@ if (location.protocol !== 'file:') {
   }
   function renderMemoryGame(body) {
     var m = ensureMemory();
-    var html = '<div class="rg-q">🧠 Match pinyin ↔ English</div><div class="rg-mem-grid">';
+    var html = '<div class="rg-q">' + t('memQ') + '</div><div class="rg-mem-grid">';
     for (var i = 0; i < m.deck.length; i++) {
       var c = m.deck[i];
       var open = c.flipped || c.matched;
       html += '<div class="rg-mem-card' + (c.matched ? ' matched' : (open ? ' open' : '')) + '" data-i="' + i + '">' +
         (open ? esc(c.text) : '?') + '</div>';
     }
-    html += '</div><div class="rg-q" style="margin-top:.5rem;">Matched ' + m.matched + ' / ' + m.total +
+    html += '</div><div class="rg-q" style="margin-top:.5rem;">' +
+      esc(t('memStatus', {m: m.matched, t: m.total})) +
       (m.matched === m.total && m.total ? ' 🎉' : '') + '</div>';
     body.innerHTML = html;
     var cards = body.querySelectorAll('.rg-mem-card');
@@ -951,7 +1100,7 @@ if (location.protocol !== 'file:') {
             m.open = []; m.lock = false;
             if (m.matched === m.total) {
               game.score++;
-              rgFeedback('🎉 All matched!', 'ok');
+              rgFeedback(t('memWin'), 'ok');
             }
             updateGameStat();
             renderMemoryGame(body);
@@ -978,6 +1127,7 @@ if (location.protocol !== 'file:') {
     game.mem = null;
     game.wasDone = dayComplete();
     renderGamesShell();
+    syncTicksDisplay();
     syncCorrectDisplay();
   }
   function showDay(di) {
@@ -995,12 +1145,13 @@ if (location.protocol !== 'file:') {
           '<i>' + esc(w.p) + '</i></span>';
       }).join('');
       parts.push('<div class="mdetail-batch">' +
-        '<div class="mdetail-batch-title">《' + esc(b.title) + '》 · 第 ' + it.gap + ' 天复习 · ' +
-        (Number(b.count) || 0) + ' 词</div>' +
+        '<div class="mdetail-batch-title">' +
+        t('batchTitle', {t: esc(b.title), n: it.gap, c: Number(b.count) || 0}) + '</div>' +
         '<div class="mdetail-words">' + chips + '</div></div>');
     });
-    detail.innerHTML = '<div class="mdetail-head">📅 ' + esc(fmtDate(d.date)) +
-      (di === 0 ? '（今天）' : '（距今天 ' + di + ' 天）') + ' · 共 ' + d.total + ' 词</div>' +
+    var suffix = di === 0 ? t('detailToday') : t('detailInDays', {n: di});
+    detail.innerHTML = '<div class="mdetail-head">' +
+      t('detailHead', {d: esc(fmtDate(d.date)), suffix: esc(suffix), n: d.total}) + '</div>' +
       '<div class="day-counter" id="dayCounter"></div>' +
       parts.join('') + '<div class="review-games" id="reviewGames"></div>';
     var words = dayWords(d);
@@ -1020,8 +1171,8 @@ if (location.protocol !== 'file:') {
     var bar = document.getElementById('vocabFilter');
     if (!bar) return;
     bar.hidden = false;
-    bar.innerHTML = '只显示 ' + esc(fmtDate(date)) + ' 的 ' + shown.length +
-      ' 个单词 <button type="button" id="vocabShowAll">显示全部</button>';
+    bar.innerHTML = esc(t('filterBar', {d: fmtDate(date), n: shown.length})) +
+      ' <button type="button" id="vocabShowAll">' + esc(t('showAll')) + '</button>';
     var btn = bar.querySelector('#vocabShowAll');
     if (btn) btn.addEventListener('click', clearVocabFilter);
   }
@@ -1094,6 +1245,13 @@ if (location.protocol !== 'file:') {
       if (row.classList.contains('revealed')) tickWord(row.getAttribute('data-vocab-word'));
     });
   }
+  var langBtn = document.getElementById('langBtn');
+  if (langBtn) langBtn.addEventListener('click', function () {
+    lang = lang === 'en' ? 'zh' : 'en';
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+    location.reload();
+  });
+  applyStaticLang();
   syncTicksDisplay();
   syncCorrectDisplay();
 })();
