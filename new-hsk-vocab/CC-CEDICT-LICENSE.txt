@@ -1,0 +1,6 @@
+CC-CEDICT
+Community maintained free Chinese-English dictionary, published by MDBG.
+License: Creative Commons Attribution-ShareAlike 4.0 International
+https://creativecommons.org/licenses/by-sa/4.0/
+Download: https://www.mdbg.net/chinese/dictionary?page=cc-cedict
+Generated file: new-hsk-vocab/cedict.js (HSK words removed)

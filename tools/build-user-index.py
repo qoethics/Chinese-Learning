@@ -131,6 +131,29 @@ def parse_defs(info_html):
     return defs
 
 
+_CEDICT = None
+
+
+def get_cedict():
+    global _CEDICT
+    if _CEDICT is None:
+        try:
+            src = (ROOT / "new-hsk-vocab" / "cedict.js").read_text(encoding="utf-8")
+            start, end = src.find("{"), src.rfind("}")
+            _CEDICT = json.loads(src[start:end + 1])
+        except Exception:
+            _CEDICT = {}
+    return _CEDICT
+
+
+def cedict_defs(word):
+    entries = get_cedict().get(word) or []
+    return [
+        {"level": "", "pinyin": py, "pos": "", "en": en}
+        for py, en in entries[:2]
+    ]
+
+
 def parse_chips(src):
     chips = []
     for m in CHIP_RE.finditer(src):
@@ -180,13 +203,17 @@ def parse_sentences(info_html):
 def find_example_sentence(text, word):
     if not text or word not in text:
         return "", []
-    for part in re.split(r"(?<=[。！？!?])|\n", text):
-        s = part.strip()
-        if word not in s:
-            continue
-        if has_other_han(s, word):
-            return s, []
-    return "", []
+    fallback = ""
+    for line in text.splitlines():
+        for part in re.split(r"(?<=[。！？!?])", line):
+            s = part.strip()
+            if word not in s:
+                continue
+            if has_other_han(s, word):
+                return s, []
+            if not fallback:
+                fallback = line.strip()
+    return fallback, []
 
 
 def scan_note_vocab(path):
@@ -224,6 +251,8 @@ def scan_note_vocab(path):
         pinyin, pinyin_html, pinyin_tokens = parse_pinyin(inner)
         info_html = info.get(word, "")
         defs = parse_defs(info_html)
+        if not defs:
+            defs = cedict_defs(word)
         if not pinyin and defs:
             pinyin = defs[0].get("pinyin", "")
             pinyin_html = html.escape(pinyin)
@@ -308,7 +337,19 @@ VOCAB_CSS = """
   .lang-btn { border: 1px solid #e5def3; background: #fff; color: #5b5672; border-radius: 999px;
     padding: 3px 12px; font-size: .74rem; cursor: pointer; font-family: inherit; }
   .lang-btn:hover { background: #f4eefe; border-color: #bfaee9; }
-  .vocab-list { display: grid; gap: .7rem; margin-top: 1.4rem; }
+  .vocab-list { display: grid; gap: 1rem; margin-top: 1.4rem; }
+  .vocab-group { display: block; }
+  .vocab-group[hidden] { display: none; }
+  .vocab-group-title { display: flex; align-items: center; gap: .45rem; cursor: pointer; list-style: none;
+    padding: .55rem .85rem; border-radius: 12px; background: #faf8ff; border: 1px solid #e7e2f2;
+    font-size: .86rem; color: #5b5672; }
+  .vocab-group-title::-webkit-details-marker { display: none; }
+  .vocab-group-title::before { content: '▾'; color: #a793e6; font-size: .78rem; }
+  .vocab-group:not([open]) > .vocab-group-title::before { content: '▸'; }
+  .vocab-group-title:hover { background: #f4eefe; border-color: #d7c9ee; }
+  .vg-link { color: #7a6bb5; font-weight: 600; text-decoration: none; border-bottom: 1px dashed #d7c9ee; }
+  .vg-link:hover { color: #a793e6; border-bottom-color: #a793e6; }
+  .vocab-group-body { display: grid; gap: .7rem; margin-top: .7rem; }
   .v-row { display: grid; grid-template-columns: 132px minmax(0, 1fr) 220px; gap: .4rem 1.1rem; align-items: start;
     padding: .8rem 1rem; border-radius: 16px; background: rgba(255,255,255,.88);
     border: 1px solid rgba(160,140,200,.16); box-shadow: 0 12px 32px -24px rgba(120,100,170,.6); }
@@ -364,9 +405,19 @@ VOCAB_CSS = """
   .congrats-text { font-size: .82rem; color: #6b6b7a; margin-bottom: .9rem; }
   .congrats-close { border: none; background: #a793e6; color: #fff; border-radius: 999px; padding: 6px 22px; font-size: .82rem; cursor: pointer; font-family: inherit; }
   .congrats-close:hover { background: #927ddd; }
+  .v-ex { display: flex; align-items: flex-start; gap: 5px; margin-top: 4px; font-size: .8rem; color: #4a4658; line-height: 1.45; }
+  .v-ex-play { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1px solid #d7c9ee; background: #fff;
+    color: #7a6bb5; font-size: 10px; line-height: 1; cursor: pointer; padding: 0; display: inline-flex;
+    align-items: center; justify-content: center; user-select: none; }
+  .v-ex-play:hover { background: #f4eefe; }
+  .v-ex-text { min-width: 0; font-size: 1.05rem; line-height: 1.55; color: #3f3d4d; }
+  .v-ex-text ruby { ruby-position: over; ruby-align: center; }
+  .v-ex-text ruby rt { font-size: 0.55em; font-weight: 700; line-height: 1.2; padding: 0 1px; }
   .v-src { display: flex; flex-wrap: wrap; gap: .25rem .45rem; margin-top: 3px; }
+  .v-src-item { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: .25rem; }
   .v-src a { color: #7a6bb5; text-decoration: none; border-bottom: 1px dashed #d7c9ee; }
   .v-src a:hover { color: #a793e6; border-bottom-color: #a793e6; }
+  .v-src .v-date { font-size: .7rem; color: #8a8494; border-bottom-style: dotted; }
   .v-ticks { display: flex; gap: 4px; margin-top: 3px; }
   .vtick { width: 14px; height: 14px; border-radius: 4px; border: 1px solid #d7c9ee; background: #fff;
     display: inline-flex; align-items: center; justify-content: center; font-size: 10px; line-height: 1; color: #fff; }
@@ -648,7 +699,8 @@ MEMORY_JS = """
     items.forEach(function (el) { container.appendChild(el); });
   }
   function sortTickedToday() {
-    sortByTodayTick(document.querySelector('.vocab-list'), '.v-row', 'data-vocab-word');
+    var bodies = document.querySelectorAll('.vocab-list .vocab-group-body');
+    for (var bi = 0; bi < bodies.length; bi++) sortByTodayTick(bodies[bi], '.v-row', 'data-vocab-word');
     var groups = document.querySelectorAll('.mdetail-words');
     for (var gi = 0; gi < groups.length; gi++) sortByTodayTick(groups[gi], '.mword', 'data-w');
   }
@@ -1199,6 +1251,10 @@ MEMORY_JS = """
       var word = rows[r].getAttribute('data-vocab-word');
       rows[r].hidden = !set[word];
     }
+    var groups = document.querySelectorAll('.vocab-list .vocab-group');
+    for (var g = 0; g < groups.length; g++) {
+      groups[g].hidden = !groups[g].querySelector('.v-row:not([hidden])');
+    }
     var bar = document.getElementById('vocabFilter');
     if (!bar) return;
     bar.hidden = false;
@@ -1210,6 +1266,8 @@ MEMORY_JS = """
   function clearVocabFilter() {
     var rows = document.querySelectorAll('.vocab-list .v-row');
     for (var r = 0; r < rows.length; r++) rows[r].hidden = false;
+    var groups = document.querySelectorAll('.vocab-list .vocab-group');
+    for (var g = 0; g < groups.length; g++) groups[g].hidden = false;
     var bar = document.getElementById('vocabFilter');
     if (bar) { bar.hidden = true; bar.innerHTML = ''; }
   }
@@ -1276,6 +1334,63 @@ MEMORY_JS = """
       if (row.classList.contains('revealed')) tickWord(row.getAttribute('data-vocab-word'));
     });
   }
+  function isHanChar(ch) { return /[\u3400-\u9fff\uf900-\ufaff]/.test(ch); }
+  var TONE_RES = [
+    /[āēīōūǖĀĒĪŌŪǕ]/,
+    /[áéíóúǘÁÉÍÓÚǗ]/,
+    /[ǎěǐǒǔǚǍĚǏǑǓǙ]/,
+    /[àèìòùǜÀÈÌÒÙǛ]/
+  ];
+  function toneOf(syl) {
+    if (!syl) return 5;
+    for (var i = 0; i < 4; i++) if (TONE_RES[i].test(syl)) return i + 1;
+    return 5;
+  }
+  function escHtml(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function exampleRuby(text) {
+    var chars = Array.from(text);
+    var arr = null;
+    if (window.pinyinPro) {
+      try {
+        var a = window.pinyinPro.pinyin(text, { type: 'array' });
+        if (Array.isArray(a) && a.length === chars.length) arr = a;
+      } catch (e) {}
+    }
+    if (!arr) return escHtml(text);
+    var out = '';
+    for (var i = 0; i < chars.length; i++) {
+      var c = chars[i];
+      if (!isHanChar(c)) { out += escHtml(c); continue; }
+      var s = arr[i] || '';
+      out += '<ruby>' + escHtml(c) + '<rt class="tone-' + toneOf(s) + '">' + escHtml(s) + '</rt></ruby>';
+    }
+    return out;
+  }
+  function initExampleRuby() {
+    var els = document.querySelectorAll('.v-ex-text');
+    for (var i = 0; i < els.length; i++) {
+      var text = els[i].getAttribute('data-text') || els[i].textContent || '';
+      els[i].innerHTML = exampleRuby(text);
+    }
+  }
+  function playSpeech(txt) {
+    var clean = String(txt || '').replace(/[^\u3400-\u9fff\uf900-\ufaff，。！？、；：,.!?;:"'“”‘’（）()《》〈〉…—·\\s]/gu, ' ').trim();
+    if (!clean || !('speechSynthesis' in window)) return;
+    try { window.speechSynthesis.cancel(); } catch (err) {}
+    var u = new SpeechSynthesisUtterance(clean);
+    u.lang = 'zh-CN'; u.rate = 1; u.pitch = 1;
+    window.speechSynthesis.speak(u);
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('.v-ex-play') : null;
+    if (!btn) return;
+    e.preventDefault();
+    playSpeech(btn.getAttribute('data-say') || '');
+  });
   var langBtn = document.getElementById('langBtn');
   if (langBtn) langBtn.addEventListener('click', function () {
     lang = lang === 'en' ? 'zh' : 'en';
@@ -1283,6 +1398,7 @@ MEMORY_JS = """
     location.reload();
   });
   applyStaticLang();
+  initExampleRuby();
   syncTicksDisplay();
   syncCorrectDisplay();
   sortTickedToday();
@@ -1346,6 +1462,8 @@ def build_vocab_page(user_dir):
                     "title": note["title"],
                     "date": note["date"],
                     "count": cnt,
+                    "example": w.get("example", ""),
+                    "example_py": w.get("example_py", []),
                 }
             )
     if not entries:
@@ -1377,35 +1495,54 @@ def build_vocab_page(user_dir):
     src = index.read_text(encoding="utf-8")
     hm = re.search(r"<h1[^>]*>(.*?)</h1>", src, re.S)
     student = strip_tags(hm.group(1)) if hm else user_dir.name[:1].upper() + user_dir.name[1:]
-    rows = []
-    for word in order:
-        e = entries[word]
-        srcs = []
-        for s in e["sources"]:
-            label = f"《{html.escape(s['title'])}》"
-            if s["count"] > 1:
-                label += f" ×{s['count']}"
-            title_attr = html.escape(s["date"], quote=True)
-            srcs.append(
-                f'<a href="./{quote(s["name"])}" title="{title_attr}">{label}</a>'
+    groups = []
+    for note in notes:
+        if not note["words"]:
+            continue
+        href = f'./{quote(note["name"])}'
+        label = f'《{html.escape(note["title"])}》'
+        if note.get("date"):
+            label += f' · {html.escape(note["date"])}'
+        group_rows = []
+        for w in note["words"]:
+            word = w["word"]
+            e = entries[word]
+            example = w.get("example", "")
+            examples = []
+            if example:
+                say_attr = html.escape(example, quote=True)
+                examples.append(
+                    f'          <div class="v-ex"><button type="button" class="v-ex-play" data-say="{say_attr}" title="播放例句" aria-label="播放例句">▶</button>'
+                    f'<span class="v-ex-text" data-text="{say_attr}">{html.escape(example)}</span></div>\n'
+                )
+            pinyin_html = w.get("pinyin_html") or e["pinyin_html"]
+            defs = w["defs"] if w.get("defs") else e["defs"]
+            group_rows.append(
+                f'          <article class="v-row" data-vocab-word="{html.escape(word, quote=True)}">\n'
+                '            <div class="v-col-word">\n'
+                f'              <div class="v-word">{html.escape(word)}</div>\n'
+                f'              <div class="v-pinyin">{pinyin_html}</div>\n'
+                "            </div>\n"
+                f'            <div class="v-defs v-col-defs">{render_defs_html(defs)}\n'
+                + "".join(examples)
+                + '            </div>\n'
+                '            <div class="v-meta">\n'
+                f'              <div class="v-ticks" data-ticks-word="{html.escape(word, quote=True)}">'
+                + "".join(f'<span class="vtick" data-slot="{k}"></span>' for k in range(6))
+                + '</div>\n'
+                "            </div>\n"
+                "          </article>\n"
             )
-        rows.append(
-            f'      <article class="v-row" data-vocab-word="{html.escape(e["word"], quote=True)}">\n'
-            '        <div class="v-col-word">\n'
-            f'          <div class="v-word">{html.escape(e["word"])}</div>\n'
-            f'          <div class="v-pinyin">{e["pinyin_html"]}</div>\n'
-            "        </div>\n"
-            f'        <div class="v-defs v-col-defs">{render_defs_html(e["defs"])}\n'
-            f'          <div class="v-src">来源：{"".join(srcs)}</div></div>\n'
-            '        <div class="v-meta">\n'
-            f'          <div class="v-ticks" data-ticks-word="{html.escape(e["word"], quote=True)}">'
-            + "".join(f'<span class="vtick" data-slot="{k}"></span>' for k in range(6))
-            + '</div>\n'
-            "        </div>\n"
-            "      </article>\n"
+        groups.append(
+            '      <details class="vocab-group" open>\n'
+            f'        <summary class="vocab-group-title"><a class="vg-link" href="{href}">{label}</a></summary>\n'
+            '        <div class="vocab-group-body">\n'
+            + "".join(group_rows)
+            + "        </div>\n"
+            "      </details>\n"
         )
-    if rows:
-        body_html = '    <div class="vocab-list">\n' + "".join(rows) + "    </div>\n"
+    if groups:
+        body_html = '    <div class="vocab-list">\n' + "".join(groups) + "    </div>\n"
         head_html = (
             '  <div class="vocab-head" id="vocabHead">\n'
             '    <div class="vhead-col"><span data-i18n="colWord">汉字 / 拼音</span>'
@@ -1438,6 +1575,7 @@ def build_vocab_page(user_dir):
         "</script>\n"
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         f"<title>{html.escape(student)} · 生词总表</title>\n"
+        '<script src="../../hsk1/js/vendor/pinyin-pro.js"></script>\n'
         f"<style>{VOCAB_CSS}</style>\n"
         "</head>\n"
         "<body>\n"

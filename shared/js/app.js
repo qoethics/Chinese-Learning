@@ -5945,6 +5945,12 @@
       if (!dict || !key) return [];
       return dict[key] || [];
     }
+    function lookupCedict(word){
+      const dict = window.CC_CEDICT;
+      const key = (word || '').replace(/^[\s，。！？、；：,.!?;:"'“”‘’（）()]+|[\s，。！？、；：,.!?;:"'“”‘’（）()]+$/g, '');
+      if (!dict || !key) return [];
+      return dict[key] || [];
+    }
     function noteSentencesFor(word){
       if (!word) return [];
       const text = readText() || '';
@@ -5961,15 +5967,24 @@
     function vocabDefsHtml(word){
       const entries = lookupNewHsk(word);
       let html;
-      if (!entries.length){
-        html = '<div class="studio-vocab-pop-def studio-vocab-pop-miss">未收录（New HSK 1–6）</div>';
-      } else {
+      if (entries.length){
         html = entries.map(([lvl, py, pos, en]) => {
           const meta = [py, pos].filter(Boolean).map(escapeHtml).join(' · ');
           return `<div class="studio-vocab-pop-def"><span class="studio-vocab-pop-level">HSK ${lvl}</span>` +
             (meta ? `<span class="studio-vocab-pop-meta">${meta}</span>` : '') +
             `<span class="studio-vocab-pop-en">${escapeHtml(en || '')}</span></div>`;
         }).join('');
+      } else {
+        const fallback = lookupCedict(word);
+        if (fallback.length){
+          html = fallback.map(([py, en]) => {
+            const meta = py ? `<span class="studio-vocab-pop-meta">${escapeHtml(py)}</span>` : '';
+            return `<div class="studio-vocab-pop-def">${meta}` +
+              `<span class="studio-vocab-pop-en">${escapeHtml(en || '')}</span></div>`;
+          }).join('');
+        } else {
+          html = '<div class="studio-vocab-pop-def studio-vocab-pop-miss">未收录（New HSK 1–6）</div>';
+        }
       }
       const sents = noteSentencesFor(word);
       if (sents.length){
