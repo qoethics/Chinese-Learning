@@ -662,7 +662,6 @@ MEMORY_JS = """
       var dates = slots.filter(function (x) { return !!x; });
       hosts[ti].setAttribute('title', dates.length ? t('tickReviewed', {d: dates.join(lang === 'en' ? ', ' : '、')}) : t('tickHint'));
     }
-    sortTickedToday();
   }
   function tickWord(word) {
     if (!word) return;
@@ -1187,6 +1186,7 @@ MEMORY_JS = """
       parts.join('') + '<div class="review-games" id="reviewGames"></div>';
     var words = dayWords(d);
     initGames(di, words);
+    sortTickedToday();
     filterVocabRows(words, d.date);
   }
   function filterVocabRows(words, date) {
@@ -1285,6 +1285,7 @@ MEMORY_JS = """
   applyStaticLang();
   syncTicksDisplay();
   syncCorrectDisplay();
+  sortTickedToday();
 })();
 """
 

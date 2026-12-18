@@ -631,7 +631,6 @@ if (location.protocol !== 'file:') {
       var dates = slots.filter(function (x) { return !!x; });
       hosts[ti].setAttribute('title', dates.length ? t('tickReviewed', {d: dates.join(lang === 'en' ? ', ' : '、')}) : t('tickHint'));
     }
-    sortTickedToday();
   }
   function tickWord(word) {
     if (!word) return;
@@ -1156,6 +1155,7 @@ if (location.protocol !== 'file:') {
       parts.join('') + '<div class="review-games" id="reviewGames"></div>';
     var words = dayWords(d);
     initGames(di, words);
+    sortTickedToday();
     filterVocabRows(words, d.date);
   }
   function filterVocabRows(words, date) {
@@ -1254,6 +1254,7 @@ if (location.protocol !== 'file:') {
   applyStaticLang();
   syncTicksDisplay();
   syncCorrectDisplay();
+  sortTickedToday();
 })();
 </script>
 </body>
