@@ -134,6 +134,15 @@ def parse_defs(info_html):
 _CEDICT = None
 
 
+def get_cedict_extras():
+    try:
+        return json.loads(
+            (ROOT / "new-hsk-vocab" / "cedict-extras.json").read_text(encoding="utf-8")
+        )
+    except Exception:
+        return {}
+
+
 def get_cedict():
     global _CEDICT
     if _CEDICT is None:
@@ -143,6 +152,11 @@ def get_cedict():
             _CEDICT = json.loads(src[start:end + 1])
         except Exception:
             _CEDICT = {}
+        extras = get_cedict_extras()
+        if extras:
+            _CEDICT = dict(_CEDICT)
+            for word, entries in extras.items():
+                _CEDICT[word] = entries
     return _CEDICT
 
 
@@ -1617,6 +1631,267 @@ def build_vocab_page(user_dir):
     return page, len(entries)
 
 
+_HSK_WORDS = None
+
+
+def get_hsk_words():
+    global _HSK_WORDS
+    if _HSK_WORDS is None:
+        try:
+            src = (ROOT / "new-hsk-vocab" / "new-hsk-vocab.js").read_text(encoding="utf-8")
+            m = re.search(r"=\s*(\{.*\});?\s*$", src, re.S)
+            _HSK_WORDS = set(json.loads(m.group(1)).keys()) if m else set()
+        except Exception:
+            _HSK_WORDS = set()
+    return _HSK_WORDS
+
+
+AUDIT_CSS = """
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #3f3d4d; line-height: 1.6; -webkit-font-smoothing: antialiased;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    background-color: #fdfbff;
+    background-image: radial-gradient(circle at 6% -4%, #ffe3ee 0%, transparent 42%),
+      radial-gradient(circle at 96% 4%, #e7e1ff 0%, transparent 40%),
+      radial-gradient(circle at 50% 104%, #ddfaf0 0%, transparent 46%);
+    background-attachment: fixed; }
+  .page { max-width: 1280px; margin: 0 auto; padding: 2rem 1.15rem 4rem; }
+  h1 { margin: 0 0 .35rem; font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 600; letter-spacing: .08em;
+    background: linear-gradient(100deg, #ef9cb4 0%, #a793e6 48%, #6fc7ab 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+  .sub { margin: 0 0 1rem; font-size: .78rem; color: #8a8494; }
+  .cards { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0 1.2rem; }
+  .card { padding: .55rem .85rem; border-radius: 12px; background: rgba(255,255,255,.88);
+    border: 1px solid rgba(160,140,200,.18); box-shadow: 0 10px 26px -22px rgba(120,100,170,.6);
+    font-size: .76rem; color: #5b5672; }
+  .card b { display: block; font-size: 1.1rem; color: #7a6bb5; line-height: 1.3; }
+  .card.bad b { color: #b3261e; }
+  .card.ok b { color: #1f7a4d; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin: 1rem 0 .6rem; }
+  .toolbar input[type="search"] { flex: 1 1 240px; max-width: 360px; padding: .45rem .7rem; border-radius: 10px;
+    border: 1px solid #e5def3; background: #fff; font-family: inherit; font-size: .8rem; color: #3f3d4d; outline: none; }
+  .toolbar input[type="search"]:focus { border-color: #bfaee9; box-shadow: 0 0 0 3px rgba(167,147,230,.12); }
+  .toolbar label { font-size: .78rem; color: #5b5672; display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; }
+  .table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid rgba(160,140,200,.18);
+    background: rgba(255,255,255,.88); box-shadow: 0 14px 34px -26px rgba(120,100,170,.6); }
+  table { width: 100%; border-collapse: collapse; min-width: 980px; font-size: .78rem; }
+  th, td { padding: .5rem .6rem; text-align: left; border-bottom: 1px solid #eee9f5; vertical-align: top; }
+  th { position: sticky; top: 0; background: #faf8ff; color: #7a6bb5; font-weight: 600; white-space: nowrap; z-index: 1; }
+  tbody tr:hover { background: #fcfbff; }
+  tbody tr[hidden] { display: none; }
+  td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: #5b5672; }
+  td.num.bad { color: #b3261e; font-weight: 700; }
+  a { color: #7a6bb5; text-decoration: none; border-bottom: 1px dashed #d7c9ee; }
+  a:hover { color: #a793e6; border-bottom-color: #a793e6; }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: .68rem; white-space: nowrap; }
+  .badge.ok { background: #e6f7ee; color: #1f7a4d; }
+  .badge.warn { background: #fff4e5; color: #9a6200; }
+  .badge.bad { background: #fff1f0; color: #b3261e; }
+  .badge.muted { background: #f4f2f8; color: #8a8494; }
+  .tag { display: inline-block; padding: 0 6px; margin: 1px 3px 1px 0; border-radius: 6px; font-size: .7rem; }
+  .tag.miss { background: #fff1f0; color: #b3261e; border: 1px solid #f3c6c6; }
+  .tag.manual { background: #f3ecff; color: #6b4fa8; border: 1px solid #d7c9ee; }
+  h2 { font-size: 1rem; color: #5b5672; margin: 1.8rem 0 .5rem; }
+  .hint { font-size: .74rem; color: #8a8494; margin: .4rem 0 0; }
+  code { background: #f4f2f8; border-radius: 4px; padding: 0 4px; font-size: .72rem; }
+  .empty { padding: 1rem; color: #8a8494; font-size: .8rem; }
+"""
+
+
+def build_audit_page():
+    hsk = get_hsk_words()
+    cedict = get_cedict()
+    extras = get_cedict_extras()
+    rows = []
+    missing_unique = []
+    seen_missing = set()
+    manual_seen = set()
+    total_notes = 0
+    with_vocab = 0
+    no_vocab = 0
+    missing_notes = 0
+    student_count = 0
+    for d in sorted(p for p in USER_DIR.iterdir() if p.is_dir()):
+        student_count += 1
+        index = d / "index.html"
+        student = d.name[:1].upper() + d.name[1:]
+        if index.exists():
+            hm = re.search(r"<h1[^>]*>(.*?)</h1>", index.read_text(encoding="utf-8"), re.S)
+            if hm:
+                student = strip_tags(hm.group(1))
+        notes = []
+        for f in d.iterdir():
+            if not f.is_file() or f.suffix.lower() != ".html":
+                continue
+            if f.name in ("index.html", "vocab.html"):
+                continue
+            m = NOTE_RE.match(f.name)
+            dt = None
+            title = f.stem
+            if m:
+                try:
+                    dt = datetime.strptime(m.group("ymd") + m.group("hm"), "%Y%m%d%H%M")
+                except ValueError:
+                    dt = None
+                title = strip_emoji(m.group("title")).lstrip("#- ").strip(" -") or f.stem
+            notes.append((dt, f, title))
+        notes.sort(key=lambda x: (x[0] is not None, x[0] or datetime.min, x[1].name), reverse=True)
+        for dt, f, title in notes:
+            total_notes += 1
+            src = f.read_text(encoding="utf-8", errors="ignore")
+            seen = set()
+            words = []
+            for word, _inner in parse_chips(src):
+                if word not in seen:
+                    seen.add(word)
+                    words.append(word)
+            info_match = INFO_RE.search(src)
+            has_info = bool(info_match)
+            has_miss_hover = False
+            if info_match:
+                try:
+                    info_data = json.loads(info_match.group(1))
+                    has_miss_hover = any(
+                        "studio-vocab-pop-miss" in str(v) for v in info_data.values()
+                    )
+                except ValueError:
+                    pass
+            if not words:
+                no_vocab += 1
+                status, status_cls = "无生词表", "muted"
+            else:
+                with_vocab += 1
+                if not has_info:
+                    status, status_cls = "缺 hover 信息", "warn"
+                elif has_miss_hover:
+                    status, status_cls = "hover 有未收录", "warn"
+                elif dt is None:
+                    status, status_cls = "文件名无日期", "warn"
+                else:
+                    status, status_cls = "正常", "ok"
+            hsk_list, ced_list, manual_list, missing = [], [], [], []
+            for w in words:
+                if w in hsk:
+                    hsk_list.append(w)
+                elif w in extras:
+                    manual_list.append(w)
+                    manual_seen.add(w)
+                elif w in cedict:
+                    ced_list.append(w)
+                else:
+                    missing.append(w)
+                    if w not in seen_missing:
+                        seen_missing.add(w)
+                        missing_unique.append(w)
+            if missing:
+                missing_notes += 1
+            pct = None
+            if words:
+                pct = round(100 * (len(words) - len(missing)) / len(words))
+            date = f"{dt.year}年{dt.month}月{dt.day}日" if dt else ""
+            needs = bool(
+                missing
+                or (words and (not has_info or has_miss_hover))
+                or (not words)
+                or dt is None
+            )
+            href = f"user/{quote(d.name)}/{quote(f.name)}"
+            miss_html = "".join(
+                f'<span class="tag miss">{html.escape(w)}</span>' for w in missing
+            )
+            base_n = "—" if not words else str(len(words))
+            rows.append(
+                f'<tr data-needs="{"1" if needs else "0"}">'
+                f'<td>{html.escape(student)}</td>'
+                f'<td><a href="{href}">《{html.escape(title)}》</a></td>'
+                f'<td>{html.escape(date) if date else "—"}</td>'
+                f'<td><span class="badge {status_cls}">{html.escape(status)}</span></td>'
+                f'<td class="num">{base_n}</td>'
+                f'<td class="num">{len(hsk_list) if words else "—"}</td>'
+                f'<td class="num">{len(ced_list) if words else "—"}</td>'
+                f'<td class="num">{len(manual_list) if words else "—"}</td>'
+                f'<td class="num{" bad" if missing else ""}">{len(missing) if words else "—"}</td>'
+                f'<td class="num">{(str(pct) + "%") if pct is not None else "—"}</td>'
+                f'<td>{miss_html}</td>'
+                "</tr>"
+            )
+    extras_rows = "".join(
+        f'<tr><td>{html.escape(w)}</td><td>{html.escape("; ".join(e[0] for e in entries))}</td>'
+        f'<td>{html.escape("; ".join(e[1] for e in entries))}</td></tr>'
+        for w, entries in sorted(extras.items())
+    )
+    if not extras_rows:
+        extras_rows = '<tr><td colspan="3" class="empty">暂无手补词条</td></tr>'
+    table_body = "".join(rows) or '<tr><td colspan="11" class="empty">没有找到笔记</td></tr>'
+    missing_summary = "".join(
+        f'<span class="tag miss">{html.escape(w)}</span>' for w in missing_unique
+    ) or '<span class="tag manual">无</span>'
+    return (
+        "<!DOCTYPE html>\n"
+        '<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        "<title>中文学习 · 词汇审计</title>\n"
+        f"<style>{AUDIT_CSS}</style>\n"
+        "</head>\n<body>\n<div class=\"page\">\n"
+        "<h1>📊 词汇审计 / Vocab Audit</h1>\n"
+        '<p class="sub">自动扫描所有学生的笔记与生词，刷新方式：<code>python3 tools/build-user-index.py</code>。'
+        "缺词可加入 <code>new-hsk-vocab/cedict-extras.json</code>（运行 <code>tools/build-cedict.py</code> 后生效）。</p>\n"
+        '<div class="cards">'
+        f'<div class="card">学生<b>{student_count}</b></div>'
+        f'<div class="card">笔记总数<b>{total_notes}</b></div>'
+        f'<div class="card ok">有生词表<b>{with_vocab}</b></div>'
+        f'<div class="card {"bad" if missing_notes else "ok"}">有缺词的笔记<b>{missing_notes}</b></div>'
+        f'<div class="card">无生词表<b>{no_vocab}</b></div>'
+        f'<div class="card">HSK 词典<b>{len(hsk)}</b></div>'
+        f'<div class="card">CC-CEDICT 兜底<b>{len(cedict) - len(extras)}</b></div>'
+        f'<div class="card">手动补词<b>{len(extras)}</b></div>'
+        "</div>\n"
+        f'<p class="hint">仍缺词（去重）：{missing_summary}</p>\n'
+        '<div class="toolbar">'
+        '<input type="search" id="auditQuery" placeholder="搜索学生 / 笔记 / 缺词…">'
+        '<label><input type="checkbox" id="auditNeeds"> 只看需要处理（缺词 / 无生词表 / 缺 hover）</label>'
+        '<span class="hint" id="auditCount"></span>'
+        "</div>\n"
+        '<div class="table-wrap"><table id="auditTable">\n'
+        "<thead><tr>"
+        "<th>学生</th><th>笔记</th><th>日期</th><th>状态</th><th>生词</th>"
+        "<th>HSK</th><th>CC-CEDICT</th><th>手补</th><th>未收录</th><th>完整度</th><th>缺词</th>"
+        "</tr></thead>\n"
+        f"<tbody>{table_body}</tbody>\n"
+        "</table></div>\n"
+        "<h2>手动词典补充（<code>new-hsk-vocab/cedict-extras.json</code>）</h2>\n"
+        '<div class="table-wrap"><table style="min-width:0">\n'
+        "<thead><tr><th>词</th><th>拼音</th><th>英文</th></tr></thead>\n"
+        f"<tbody>{extras_rows}</tbody>\n"
+        "</table></div>\n"
+        "</div>\n"
+        "<script>\n"
+        "(function () {\n"
+        "  var q = document.getElementById('auditQuery');\n"
+        "  var needs = document.getElementById('auditNeeds');\n"
+        "  var rows = Array.prototype.slice.call(document.querySelectorAll('#auditTable tbody tr'));\n"
+        "  var count = document.getElementById('auditCount');\n"
+        "  function apply() {\n"
+        "    var term = (q.value || '').trim().toLowerCase();\n"
+        "    var only = needs.checked;\n"
+        "    var shown = 0;\n"
+        "    rows.forEach(function (tr) {\n"
+        "      var ok = (!only || tr.getAttribute('data-needs') === '1') &&\n"
+        "        (!term || (tr.textContent || '').toLowerCase().indexOf(term) >= 0);\n"
+        "      tr.hidden = !ok;\n"
+        "      if (ok) shown++;\n"
+        "    });\n"
+        "    count.textContent = '显示 ' + shown + ' / ' + rows.length + ' 篇';\n"
+        "  }\n"
+        "  q.addEventListener('input', apply);\n"
+        "  needs.addEventListener('change', apply);\n"
+        "  apply();\n"
+        "})();\n"
+        "</script>\n"
+        "</body>\n</html>\n"
+    )
+
+
 def scan_notes(user_dir):
     notes = []
     for f in user_dir.iterdir():
@@ -1711,6 +1986,14 @@ def main():
                 vocab_path.write_text(vocab_src, encoding="utf-8")
             if index_changed:
                 (d / "index.html").write_text(result, encoding="utf-8")
+    audit_path = ROOT / "vocab-audit.html"
+    audit_src = build_audit_page()
+    old_audit = audit_path.read_text(encoding="utf-8") if audit_path.exists() else None
+    audit_changed = old_audit != audit_src
+    if audit_changed:
+        changed.append("vocab-audit.html")
+        if not check:
+            audit_path.write_text(audit_src, encoding="utf-8")
     if check:
         if changed:
             print("需要更新: " + ", ".join(changed))

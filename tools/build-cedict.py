@@ -23,11 +23,14 @@ LICENSE_TXT = ROOT / "new-hsk-vocab" / "CC-CEDICT-LICENSE.txt"
 CEDICT_URL = "https://www.mdbg.net/chinese/export/cedict/cedict_1_0_ts_utf-8_mdbg.txt.gz"
 
 # Phrases not present as exact entries in CC-CEDICT (but used in notes).
-EXTRAS = {
-    "这周": [["zhè zhōu", "this week"]],
-    "再说一遍": [["zài shuō yí biàn", "say it again; repeat it"]],
-    "煲仔饭": [["bāo zǎi fàn", "claypot rice"]],
-}
+EXTRAS_FILE = ROOT / "new-hsk-vocab" / "cedict-extras.json"
+
+
+def load_extras():
+    try:
+        return json.loads(EXTRAS_FILE.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
 
 TONE_MAP = {
     "a": "āáǎà", "e": "ēéěè", "i": "īíǐì", "o": "ōóǒò", "u": "ūúǔù", "ü": "ǖǘǚǜ",
@@ -139,7 +142,7 @@ def main():
                 en = en[:177].rstrip() + "..."
             entries.append([py, en])
         out[word] = entries[:3]
-    for word, entries in EXTRAS.items():
+    for word, entries in load_extras().items():
         if word not in hsk:
             out[word] = entries
 

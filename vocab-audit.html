@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>中文学习 · 词汇审计</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #3f3d4d; line-height: 1.6; -webkit-font-smoothing: antialiased;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    background-color: #fdfbff;
+    background-image: radial-gradient(circle at 6% -4%, #ffe3ee 0%, transparent 42%),
+      radial-gradient(circle at 96% 4%, #e7e1ff 0%, transparent 40%),
+      radial-gradient(circle at 50% 104%, #ddfaf0 0%, transparent 46%);
+    background-attachment: fixed; }
+  .page { max-width: 1280px; margin: 0 auto; padding: 2rem 1.15rem 4rem; }
+  h1 { margin: 0 0 .35rem; font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 600; letter-spacing: .08em;
+    background: linear-gradient(100deg, #ef9cb4 0%, #a793e6 48%, #6fc7ab 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+  .sub { margin: 0 0 1rem; font-size: .78rem; color: #8a8494; }
+  .cards { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0 1.2rem; }
+  .card { padding: .55rem .85rem; border-radius: 12px; background: rgba(255,255,255,.88);
+    border: 1px solid rgba(160,140,200,.18); box-shadow: 0 10px 26px -22px rgba(120,100,170,.6);
+    font-size: .76rem; color: #5b5672; }
+  .card b { display: block; font-size: 1.1rem; color: #7a6bb5; line-height: 1.3; }
+  .card.bad b { color: #b3261e; }
+  .card.ok b { color: #1f7a4d; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin: 1rem 0 .6rem; }
+  .toolbar input[type="search"] { flex: 1 1 240px; max-width: 360px; padding: .45rem .7rem; border-radius: 10px;
+    border: 1px solid #e5def3; background: #fff; font-family: inherit; font-size: .8rem; color: #3f3d4d; outline: none; }
+  .toolbar input[type="search"]:focus { border-color: #bfaee9; box-shadow: 0 0 0 3px rgba(167,147,230,.12); }
+  .toolbar label { font-size: .78rem; color: #5b5672; display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; }
+  .table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid rgba(160,140,200,.18);
+    background: rgba(255,255,255,.88); box-shadow: 0 14px 34px -26px rgba(120,100,170,.6); }
+  table { width: 100%; border-collapse: collapse; min-width: 980px; font-size: .78rem; }
+  th, td { padding: .5rem .6rem; text-align: left; border-bottom: 1px solid #eee9f5; vertical-align: top; }
+  th { position: sticky; top: 0; background: #faf8ff; color: #7a6bb5; font-weight: 600; white-space: nowrap; z-index: 1; }
+  tbody tr:hover { background: #fcfbff; }
+  tbody tr[hidden] { display: none; }
+  td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: #5b5672; }
+  td.num.bad { color: #b3261e; font-weight: 700; }
+  a { color: #7a6bb5; text-decoration: none; border-bottom: 1px dashed #d7c9ee; }
+  a:hover { color: #a793e6; border-bottom-color: #a793e6; }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: .68rem; white-space: nowrap; }
+  .badge.ok { background: #e6f7ee; color: #1f7a4d; }
+  .badge.warn { background: #fff4e5; color: #9a6200; }
+  .badge.bad { background: #fff1f0; color: #b3261e; }
+  .badge.muted { background: #f4f2f8; color: #8a8494; }
+  .tag { display: inline-block; padding: 0 6px; margin: 1px 3px 1px 0; border-radius: 6px; font-size: .7rem; }
+  .tag.miss { background: #fff1f0; color: #b3261e; border: 1px solid #f3c6c6; }
+  .tag.manual { background: #f3ecff; color: #6b4fa8; border: 1px solid #d7c9ee; }
+  h2 { font-size: 1rem; color: #5b5672; margin: 1.8rem 0 .5rem; }
+  .hint { font-size: .74rem; color: #8a8494; margin: .4rem 0 0; }
+  code { background: #f4f2f8; border-radius: 4px; padding: 0 4px; font-size: .72rem; }
+  .empty { padding: 1rem; color: #8a8494; font-size: .8rem; }
+</style>
+</head>
+<body>
+<div class="page">
+<h1>📊 词汇审计 / Vocab Audit</h1>
+<p class="sub">自动扫描所有学生的笔记与生词，刷新方式：<code>python3 tools/build-user-index.py</code>。缺词可加入 <code>new-hsk-vocab/cedict-extras.json</code>（运行 <code>tools/build-cedict.py</code> 后生效）。</p>
+<div class="cards"><div class="card">学生<b>7</b></div><div class="card">笔记总数<b>13</b></div><div class="card ok">有生词表<b>3</b></div><div class="card ok">有缺词的笔记<b>0</b></div><div class="card">无生词表<b>10</b></div><div class="card">HSK 词典<b>5343</b></div><div class="card">CC-CEDICT 兜底<b>109942</b></div><div class="card">手动补词<b>3</b></div></div>
+<p class="hint">仍缺词（去重）：<span class="tag manual">无</span></p>
+<div class="toolbar"><input type="search" id="auditQuery" placeholder="搜索学生 / 笔记 / 缺词…"><label><input type="checkbox" id="auditNeeds"> 只看需要处理（缺词 / 无生词表 / 缺 hover）</label><span class="hint" id="auditCount"></span></div>
+<div class="table-wrap"><table id="auditTable">
+<thead><tr><th>学生</th><th>笔记</th><th>日期</th><th>状态</th><th>生词</th><th>HSK</th><th>CC-CEDICT</th><th>手补</th><th>未收录</th><th>完整度</th><th>缺词</th></tr></thead>
+<tbody><tr data-needs="1"><td>Marcus</td><td><a href="user/Marcus/iran-oil.html">《iran-oil》</a></td><td>—</td><td><span class="badge muted">无生词表</span></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td></td></tr><tr data-needs="1"><td>Marcus</td><td><a href="user/Marcus/iran-linguistics.html">《iran-linguistics》</a></td><td>—</td><td><span class="badge muted">无生词表</span></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td></td></tr><tr data-needs="1"><td>Brad</td><td><a href="user/brad/%E7%88%AC%E5%B1%B1%E2%9B%B0%EF%B8%8F-20261217-1422.html">《爬山》</a></td><td>2026年12月17日</td><td><span class="badge muted">无生词表</span></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td></td></tr><tr data-needs="1"><td>Brad</td><td><a href="user/brad/classroom.html">《classroom》</a></td><td>—</td><td><span class="badge muted">无生词表</span></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td></td></tr><tr data-needs="1"><td>Brad</td><td><a href="user/brad/brad1.html">《brad1》</a></td><td>—</td><td><span class="badge muted">无生词表</span></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td></td></tr><tr data-needs="1"><td>Charlie</td><td><a href="user/charlie/%E6%99%92%E9%BB%91-20261216-1850.html">《晒黑》</a></td><td>2026年12月16日</td><td><span class="badge muted">无生词表</span></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td></td></tr><tr data-needs="0"><td>Jessica</td><td><a href="user/jessica/%E9%A6%99%E6%B8%AF%F0%9F%87%AD%F0%9F%87%B0-20261217-1716.html">《香港》</a></td><td>2026年12月17日</td><td><span class="badge ok">正常</span></td><td class="num">19</td><td class="num">12</td><td class="num">6</td><td class="num">1</td><td class="num">0</td><td class="num">100%</td><td></td></tr><tr data-needs="1"><td>Jessica</td><td><a href="user/jessica/lesson-0.html">《lesson-0》</a></td><td>—</td><td><span class="badge muted">无生词表</span></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td></td></tr><tr data-needs="0"><td>Karst</td><td><a href="user/karst/%E6%88%91%E5%90%83%E4%BA%86%E4%B8%89%E6%96%87%E9%B1%BC-20261217-2019.html">《我吃了三文鱼》</a></td><td>2026年12月17日</td><td><span class="badge ok">正常</span></td><td class="num">21</td><td class="num">16</td><td class="num">5</td><td class="num">0</td><td class="num">0</td><td class="num">100%</td><td></td></tr><tr data-needs="0"><td>Karst</td><td><a href="user/karst/Small-talk-20261214-0912.html">《Small-talk》</a></td><td>2026年12月14日</td><td><span class="badge ok">正常</span></td><td class="num">13</td><td class="num">8</td><td class="num">3</td><td class="num">2</td><td class="num">0</td><td class="num">100%</td><td></td></tr><tr data-needs="1"><td>Rafael</td><td><a href="user/rafael/writing-sample.html">《writing-sample》</a></td><td>—</td><td><span class="badge muted">无生词表</span></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td></td></tr><tr data-needs="1"><td>Rafael</td><td><a href="user/rafael/20261211-2050.html">《20261211-2050》</a></td><td>—</td><td><span class="badge muted">无生词表</span></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td></td></tr><tr data-needs="1"><td>Winston</td><td><a href="user/winston/lesson-3.html">《lesson-3》</a></td><td>—</td><td><span class="badge muted">无生词表</span></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td></td></tr></tbody>
+</table></div>
+<h2>手动词典补充（<code>new-hsk-vocab/cedict-extras.json</code>）</h2>
+<div class="table-wrap"><table style="min-width:0">
+<thead><tr><th>词</th><th>拼音</th><th>英文</th></tr></thead>
+<tbody><tr><td>再说一遍</td><td>zài shuō yí biàn</td><td>say it again; repeat it</td></tr><tr><td>煲仔饭</td><td>bāo zǎi fàn</td><td>claypot rice</td></tr><tr><td>这周</td><td>zhè zhōu</td><td>this week</td></tr></tbody>
+</table></div>
+</div>
+<script>
+(function () {
+  var q = document.getElementById('auditQuery');
+  var needs = document.getElementById('auditNeeds');
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#auditTable tbody tr'));
+  var count = document.getElementById('auditCount');
+  function apply() {
+    var term = (q.value || '').trim().toLowerCase();
+    var only = needs.checked;
+    var shown = 0;
+    rows.forEach(function (tr) {
+      var ok = (!only || tr.getAttribute('data-needs') === '1') &&
+        (!term || (tr.textContent || '').toLowerCase().indexOf(term) >= 0);
+      tr.hidden = !ok;
+      if (ok) shown++;
+    });
+    count.textContent = '显示 ' + shown + ' / ' + rows.length + ' 篇';
+  }
+  q.addEventListener('input', apply);
+  needs.addEventListener('change', apply);
+  apply();
+})();
+</script>
+</body>
+</html>
